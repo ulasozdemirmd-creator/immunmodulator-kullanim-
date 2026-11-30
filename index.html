@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>İmmünsüpresyon Öncesi Tarama Planlayıcı</title>
+<meta name="theme-color" content="#12343B">
+<meta name="description" content="İmmünsüpresif, biyolojik ve JAK inhibitörü tedavileri öncesi ilaç bazlı tarama, profilaksi ve aşı planı.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="İS Tarama">
+<style>
+:root{
+  --ink:#12343B; --ink-2:#3C5A60; --muted:#6B8187;
+  --paper:#F6F9F9; --card:#FFFFFF; --line:#D3E2DF; --mint:#E4F1EE;
+  --tarama:#2449A8; --tarama-bg:#E8EDFA;
+  --tedavi:#7A3E9D; --tedavi-bg:#F2E9F7;
+  --asi:#1F6F78; --asi-bg:#E2F1F2;
+  --izlem:#9A4A12; --izlem-bg:#FBEEE4;
+  --ok:#1E7B4F; --ok-bg:#E3F3EA; --bad:#B3261E; --bad-bg:#FBE9E7; --extra:#8A5A00; --extra-bg:#FBF2DD; --ign:#5F6B6E; --ign-bg:#EEF1F1;
+  --r:10px;
+  font-family:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  color:var(--ink); background:var(--paper);
+}
+*{box-sizing:border-box}
+body{margin:0;line-height:1.5;font-size:15px;background:var(--paper);padding-bottom:env(safe-area-inset-bottom,0px)}
+h1,h2,h3{line-height:1.2;margin:0}
+h1{font-size:1.55rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.1rem;font-weight:650}
+h3{font-size:.95rem;font-weight:650}
+a{color:#1B5FB8}
+.wrap{max-width:1360px;margin:0 auto;padding:20px 20px 60px;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+header.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:18px}
+header.top p{margin:4px 0 0;color:var(--ink-2);max-width:72ch;font-size:.92rem}
+.disc{font-size:.8rem;color:var(--muted);max-width:52ch}
+.grid{display:grid;grid-template-columns:minmax(330px,430px) 1fr;gap:22px;align-items:start}
+@media (max-width:980px){.grid{grid-template-columns:1fr}}
+.grid>*{min-width:0}
+@media (max-width:560px){.wrap{padding:14px 12px 40px}.visit{grid-template-columns:84px 1fr}.stamp .dm{font-size:1.25rem}.vbody{padding:10px 10px 12px}.patient .age{font-size:1.25rem}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 18px;margin-bottom:16px}
+.panel>h2{margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+label{display:block;font-size:.84rem;font-weight:600;color:var(--ink-2);margin:10px 0 4px}
+input[type=date],input[type=text],input[type=number],select{width:100%;padding:8px 10px;border:1px solid #B9CFCB;border-radius:8px;font:inherit;color:var(--ink);background:#fff;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #7FA8F0;outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:0 8px;align-items:end}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:#fff;padding:8px 12px;font-weight:600}
+button.ghost{background:#fff;color:var(--ink)}
+button.small{padding:4px 9px;font-size:.82rem}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hint{font-size:.8rem;color:var(--muted);margin:6px 0 0}
+.dg{margin-top:12px}
+.dg>b{display:block;font-size:.76rem;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid #B9CFCB;background:#fff;color:var(--ink);border-radius:99px;padding:5px 11px;font-size:.84rem;font-weight:600;line-height:1.2}
+.chip[data-s="plan"]{background:var(--asi-bg);border-color:var(--asi);color:var(--asi)}
+.chip[data-s="cur"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip small{font-weight:700;font-size:.66rem;margin-left:5px;letter-spacing:.04em}
+details.layer{border:1px solid var(--line);border-radius:8px;padding:0 12px;margin-top:10px;background:#FBFDFC}
+details.layer[open]{border-color:var(--tedavi);background:#FDFBFE}
+details.layer summary{list-style:none;cursor:pointer;padding:10px 0;font-weight:600;display:flex;gap:8px;align-items:center}
+details.layer summary::-webkit-details-marker{display:none}
+details.layer summary input{width:18px;height:18px;accent-color:var(--tedavi);flex:0 0 auto}
+details.layer .body{padding:0 0 12px}
+.check{display:flex;gap:8px;align-items:flex-start;font-weight:500;color:var(--ink);font-size:.88rem;margin:8px 0}
+.check input{margin-top:3px;width:16px;height:16px;accent-color:var(--ink);flex:0 0 auto}
+.sub{font-size:.8rem;font-weight:700;color:var(--ink-2);margin:14px 0 0;text-transform:uppercase;letter-spacing:.03em}
+/* sonuçlar */
+.patient{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;background:var(--ink);color:#fff;border-radius:var(--r);padding:14px 18px;margin-bottom:16px}
+.patient .age{font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums}
+.patient .meta{font-size:.88rem;opacity:.85}
+.tags{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.tag{font-size:.76rem;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3)}
+.warn{background:var(--bad-bg);border:1px solid #EBC1BC;color:#7A1A14;border-radius:var(--r);padding:10px 14px;margin-bottom:16px;font-size:.9rem}
+.warn ul{margin:6px 0 0;padding-left:18px}
+.ledger{list-style:none;margin:0;padding:0}
+.visit{display:grid;grid-template-columns:118px 1fr;border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin-bottom:10px;overflow:hidden}
+.stamp{background:var(--mint);border-right:2px dashed #9CC2BA;padding:12px 10px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+.stamp .dm{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.stamp .yr{font-size:.85rem;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.stamp .ag{font-size:.78rem;color:var(--ink-2);margin-top:6px;line-height:1.25}
+.stamp.now{background:var(--ink);color:#fff;border-right-color:#5B8B90}
+.stamp.now .yr,.stamp.now .ag{color:#D5E7E4}
+.stamp.start{background:var(--tedavi-bg)}
+.vbody{padding:10px 14px 12px}
+.doselist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.dose{display:flex;gap:10px;align-items:flex-start}
+.cap{flex:0 0 auto;width:12px;height:12px;border-radius:3px;margin-top:5px;background:var(--asi);display:inline-block}
+.cap.tarama{background:var(--tarama)} .cap.tedavi{background:var(--tedavi)} .cap.asi{background:var(--asi)} .cap.izlem{background:var(--izlem)}
+.dose .t{font-weight:600}
+.dose .n{display:block;font-size:.8rem;color:var(--ink-2);white-space:pre-wrap}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.8rem;color:var(--ink-2);margin:4px 0 12px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend .cap{margin:0}
+.status{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.st{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+.st .h{font-weight:650;font-size:.88rem}
+.st .s{font-size:.78rem;font-weight:700;margin-top:2px}
+.st .x{font-size:.78rem;color:var(--ink-2)}
+.st.tamam{border-left:4px solid var(--ok)} .st.tamam .s{color:var(--ok)}
+.st.eksik{border-left:4px solid var(--asi)} .st.eksik .s{color:var(--asi)}
+.st.bekliyor{border-left:4px solid var(--tarama)} .st.bekliyor .s{color:var(--tarama)}
+.st.sorun{border-left:4px solid var(--bad)} .st.sorun .s{color:var(--bad)}
+.st.kontrendike{border-left:4px solid var(--extra)} .st.kontrendike .s{color:var(--extra)}
+.st.gerekmez .s{color:var(--muted)}
+.rec{border-top:1px solid var(--line);padding:9px 0}
+.rec:first-of-type{border-top:none}
+.rec .h{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.rec .tt{font-weight:650}
+.rec .dd{white-space:pre-wrap;font-size:.86rem;color:var(--ink-2);margin-top:3px}
+.rec .rf{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.78rem;margin-top:4px}
+.pill{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.L-z{background:var(--bad-bg);color:var(--bad)} .L-o{background:var(--asi-bg);color:var(--asi)} .L-k{background:var(--extra-bg);color:var(--extra)} .L-d{background:var(--tarama-bg);color:var(--tarama)} .L-i{background:var(--ign-bg);color:var(--ign)}
+.grp{margin:14px 0 4px;font-size:.82rem;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}
+.src{font-size:.82rem;color:var(--ink-2);padding-left:18px}
+.src li{margin-bottom:4px;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.empty-plan{padding:18px;border:1px dashed #9CC2BA;border-radius:var(--r);background:#fff;color:var(--ink-2)}
+.ver{font-size:.78rem;color:var(--muted);margin:6px 0 0}
+.offline-tag{display:none;font-size:.74rem;font-weight:700;color:var(--extra);background:var(--extra-bg);border-radius:99px;padding:1px 8px;margin-left:6px}
+.offline-tag.show{display:inline-block}
+.ioshint{display:none;font-size:.8rem;color:var(--ink-2);margin-top:6px;max-width:52ch}
+.ioshint.show{display:block}
+.install{display:none;margin-top:8px}
+.install.show{display:inline-block}
+.updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:50;display:none;gap:12px;align-items:center;flex-wrap:wrap;background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 24px rgba(18,52,59,.35);max-width:calc(100% - 24px);font-size:.9rem}
+.updbar.show{display:flex}
+.updbar button{background:#fff;color:var(--ink);border-color:#fff}
+@media print{
+  body{background:#fff;font-size:12px}
+  .form,.actions,.updbar,.install,.ioshint{display:none!important}
+  .grid{grid-template-columns:1fr}
+  .visit,.st,.rec{break-inside:avoid}
+  .patient{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+  .patient .tag{border-color:var(--ink)}
+  .stamp.now{background:var(--mint);color:var(--ink)}
+  .stamp.now .yr,.stamp.now .ag{color:var(--ink-2)}
+  a{color:var(--ink)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>İmmünsüpresyon Öncesi Tarama Planlayıcı</h1>
+      <p>Çocukta immünsüpresif, biyolojik ve JAK inhibitörü tedavileri öncesinde ilaca özgü enfeksiyon taraması, sonuç yorumu, profilaksi (ağırlığa göre doz) ve tarihli aşı/izlem planı. T.C. SB Tüberküloz Tanı ve Tedavi Rehberi 2026, EULAR 2022, İspanya Pediatrik Romatoloji Derneği bildirgeleri, EULAR/PReS 2021, CDC/ACIP, EASL, ECCO ve FDA ürün etiketleri temel alınır.</p>
+    </div>
+    <div>
+      <p class="disc">Klinik karar destek aracıdır; hekim değerlendirmesinin yerini almaz. Dozları yaş, ağırlık, böbrek/karaciğer fonksiyonu ve ilaç etkileşimlerine göre doğrulayın.</p>
+      <p class="ver" id="verLine"></p>
+      <button type="button" class="ghost small install" id="installBtn">Bu cihaza yükle</button>
+      <p class="ioshint" id="iosHint">iPhone/iPad'e yüklemek için Safari'de Paylaş simgesine, ardından "Ana Ekrana Ekle"ye dokunun.</p>
+    </div>
+  </header>
+  <div class="updbar" id="updBar" role="status"><span>Yeni sürüm hazır. Yenilemek ekrandaki kaydedilmemiş hasta bilgisini siler.</span><button type="button" id="updBtn" class="small">Şimdi yenile</button></div>
+  <div class="grid">
+    <div class="form" id="form"></div>
+    <main id="out" aria-live="polite"></main>
+  </div>
+</div>
+<script>
+// ===== ENGINE START =====
+// İmmünsüpresyon öncesi enfeksiyon tarama, profilaksi ve aşı karar motoru.
+// Kural: her öneri doğrulanmış bir kaynağa (LIB) bağlıdır; doğrulanamayan doz yazılmaz. Kanıt notları: notes.md
+const RULES_DATE='30.11.2026';
+const LIB={
+  sbtb26:{o:'T.C. Sağlık Bakanlığı',y:'2026',t:'T.C. Sağlık Bakanlığı HSGM Tüberküloz Dairesi Başkanlığı. Tüberküloz Tanı ve Tedavi Rehberi, 3. baskı. Ankara, Nisan 2026 (SB Yayın No 1387; ISBN 978-625-93191-3-1). TBE testleri Tablo 2–3 s.18–22, TBE tedavisi Tablo 6 ve rejimler s.32–36, çocukluk çağı s.171–177, biyolojik ajan s.227–230, BCG s.243–249.',u:'https://hsgm.saglik.gov.tr/depo/birimler/tuberkuloz-db/Dokumanlar/Rehberler/Tuberkuloz_Tani_ve_Tedavi_Rehberi_2026.pdf',u2:'https://www.hider.org.tr/kilavuzlar-pdf/ulusal/sb/Tuberkuloz_Tani_ve_Tedavi_Rehberi_2026.pdf'},
+  eular22:{o:'EULAR',y:'2022',t:'Fragoulis GE ve ark. 2022 EULAR recommendations for screening and prophylaxis of chronic and opportunistic infections in adults with autoimmune inflammatory rheumatic diseases. Ann Rheum Dis 2023;82:742–753. doi:10.1136/ard-2022-223335 (erişkin önerisi).',u:'https://pubmed.ncbi.nlm.nih.gov/36328476/'},
+  serpe1:{o:'SERPE (Eur J Pediatr)',y:'2022',t:'Núñez Cuadros E ve ark. Position statement of the Spanish Society of Pediatric Rheumatology on infection screening, prophylaxis, and vaccination of pediatric patients with rheumatic diseases and immunosuppressive therapies: Part 1 (screening). Eur J Pediatr 2022. doi:10.1007/s00431-022-04418-7.',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9110499/'},
+  serpe2:{o:'SERPE (Eur J Pediatr)',y:'2023',t:'Clemente Garulo D ve ark. Position statement on infection screening, prophylaxis, and vaccination in pediatric patients with rheumatic diseases and immunosuppressive therapies, part 2: infection prophylaxis. Eur J Pediatr 2023;182:4271–4284. PMID 37439850.',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC10570166/'},
+  eularpres21:{o:'EULAR/PReS',y:'2021',t:'Jansen MHA ve ark. EULAR/PRES recommendations for vaccination of paediatric patients with autoimmune inflammatory rheumatic diseases: update 2021. Ann Rheum Dis 2023;82:35–47. doi:10.1136/annrheumdis-2022-222574.',u:'https://doi.org/10.1136/annrheumdis-2022-222574'},
+  cdcimm:{o:'CDC/ACIP',y:'2024',t:'CDC. Altered Immunocompetence – General Best Practice Guidelines for Immunization (ACIP).',u:'https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html'},
+  cdcabint:{o:'CDC/ACIP',y:'2023',t:'CDC. Timing and Spacing of Immunobiologics – Table 3-6: antikor içeren ürünler ile kızamık/suçiçeği içeren aşılar arasındaki aralıklar.',u:'https://www.cdc.gov/vaccines/hcp/imz-best-practices/timing-spacing-immunobiologics.html'},
+  cdcpcv:{o:'CDC',y:'2026',t:'CDC. Summary of Risk-based Pneumococcal Vaccination Recommendations (güncelleme 8.5.2026).',u:'https://www.cdc.gov/pneumococcal/hcp/vaccine-recommendations/risk-indications.html'},
+  cdcnotes:{o:'CDC',y:'2025',t:'CDC. Child and Adolescent Immunization Schedule – Notes (HPV: immünyetmezlikte 3 doz).',u:'https://www.cdc.gov/vaccines/hcp/imz-schedules/child-adolescent-notes.html'},
+  cdcmen:{o:'CDC',y:'2026',t:'CDC. Meningococcal vaccination and antimicrobial prophylaxis for people receiving complement inhibitors (6.3.2026).',u:'https://www.cdc.gov/meningococcal/hcp/clinical-guidance/complement-inhibitor.html'},
+  cdcmenrec:{o:'CDC',y:'2026',t:'CDC. Meningococcal Vaccine Recommendations (30.3.2026).',u:'https://www.cdc.gov/meningococcal/hcp/vaccine-recommendations/index.html'},
+  soliris:{o:'FDA etiketi',y:'2026',t:'SOLIRIS (ekulizumab) prescribing information, rev. 06/2026 – kutulu uyarı, bölüm 5.1–5.3 (ravulizumab ile ortak REMS).',u:'https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/125166s454lbl.pdf'},
+  cdcstrongy:{o:'CDC',y:'2024',t:'CDC. Clinical Care of Strongyloides (16.2.2024).',u:'https://www.cdc.gov/strongyloides/hcp/clinical-care/index.html'},
+  easl17:{o:'EASL',y:'2017',t:'European Association for the Study of the Liver. EASL 2017 Clinical Practice Guidelines on the management of hepatitis B virus infection. J Hepatol 2017;67:370–398 (erişkin önerisi).',u:'https://pubmed.ncbi.nlm.nih.gov/28427875/'},
+  ecco21:{o:'ECCO',y:'2021',t:'Kucharzik T ve ark. ECCO Guidelines on the Prevention, Diagnosis, and Management of Infections in Inflammatory Bowel Disease. J Crohns Colitis 2021;15:879–913.',u:'https://pubmed.ncbi.nlm.nih.gov/33730753/'},
+  xeljanz:{o:'FDA etiketi',y:'2026',t:'XELJANZ (tofasitinib) prescribing information, rev. 06/2026.',u:'https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/203214s043lbl.pdf'},
+  olumiant:{o:'FDA etiketi',y:'2026',t:'OLUMIANT (barisitinib) prescribing information (DailyMed, 10/2026).',u:'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=866e9f35-9035-4581-a4b1-75a621ab55cf'},
+  cosentyx:{o:'FDA etiketi',y:'2024',t:'COSENTYX (sekukinumab) prescribing information, rev. 10/2024.',u:'https://www.accessdata.fda.gov/drugsatfda_docs/label/2024/125504s080lbl.pdf'},
+  nucala:{o:'FDA etiketi',y:'2025',t:'NUCALA (mepolizumab) prescribing information, rev. 08/2025 – bölüm 5.5 helmint enfeksiyonları.',u:'https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/761122s022lbl.pdf'}
+};
+const DRUGS=[
+  {id:'gc',n:'Sistemik glukokortikoid',c:'gc',g:'Glukokortikoid'},
+  {id:'mtx',n:'Metotreksat',c:'csd',g:'Konvansiyonel / immünsüpresif'},
+  {id:'aza',n:'Azatiyoprin / 6-merkaptopürin',c:'csd',g:'Konvansiyonel / immünsüpresif',thio:1},
+  {id:'mmf',n:'Mikofenolat mofetil',c:'csd',g:'Konvansiyonel / immünsüpresif'},
+  {id:'cni',n:'Siklosporin / takrolimus',c:'csd',g:'Konvansiyonel / immünsüpresif',cni:1},
+  {id:'cyc',n:'Siklofosfamid',c:'csd',g:'Konvansiyonel / immünsüpresif'},
+  {id:'hcq',n:'Hidroksiklorokin',c:'mild',g:'Konvansiyonel / immünsüpresif'},
+  {id:'ssz',n:'Sülfasalazin',c:'mild',g:'Konvansiyonel / immünsüpresif'},
+  {id:'ifx',n:'İnfliksimab',c:'tnf',g:'Anti-TNF'},{id:'ada',n:'Adalimumab',c:'tnf',g:'Anti-TNF'},{id:'eta',n:'Etanersept',c:'tnf',g:'Anti-TNF'},{id:'gol',n:'Golimumab',c:'tnf',g:'Anti-TNF'},{id:'cer',n:'Sertolizumab pegol',c:'tnf',g:'Anti-TNF'},
+  {id:'ana',n:'Anakinra',c:'il1',g:'Anti-IL-1'},{id:'can',n:'Kanakinumab',c:'il1',g:'Anti-IL-1'},{id:'ril',n:'Rilonasept',c:'il1',g:'Anti-IL-1'},
+  {id:'toc',n:'Tosilizumab',c:'il6',g:'Anti-IL-6'},
+  {id:'sec',n:'Sekukinumab',c:'il17',g:'Anti-IL-17 / IL-12/23 / IL-5'},{id:'ixe',n:'İksekizumab',c:'il17',g:'Anti-IL-17 / IL-12/23 / IL-5'},{id:'ust',n:'Ustekinumab',c:'il1223',g:'Anti-IL-17 / IL-12/23 / IL-5'},{id:'mep',n:'Mepolizumab',c:'il5',g:'Anti-IL-17 / IL-12/23 / IL-5'},
+  {id:'aba',n:'Abatasept',c:'aba',g:'Diğer biyolojikler'},{id:'ved',n:'Vedolizumab',c:'ved',g:'Diğer biyolojikler'},{id:'rtx',n:'Rituksimab (anti-CD20)',c:'cd20',g:'Diğer biyolojikler'},
+  {id:'ecu',n:'Ekulizumab',c:'c5',g:'Kompleman C5 inhibitörü'},{id:'rav',n:'Ravulizumab',c:'c5',g:'Kompleman C5 inhibitörü'},
+  {id:'tof',n:'Tofasitinib',c:'jak',g:'JAK inhibitörü'},{id:'bar',n:'Barisitinib',c:'jak',g:'JAK inhibitörü'},{id:'rux',n:'Ruksolitinib',c:'jak',g:'JAK inhibitörü'},{id:'upa',n:'Upadasitinib',c:'jak',g:'JAK inhibitörü'}
+];
+const DRUG_BY=Object.fromEntries(DRUGS.map(d=>[d.id,d]));
+const BIO=['tnf','il1','il6','il17','il1223','il5','aba','ved','cd20','c5'];
+const DISEASES=[['jia','Juvenil idiyopatik artrit'],['sjia','Sistemik JİA / MAS'],['jsle','Juvenil SLE'],['vask','Sistemik vaskülit (GPA, PAN vb.)'],['miyo','Juvenil dermatomiyozit / inflamatuvar miyopati'],['ibh','İnflamatuvar bağırsak hastalığı'],['otoinf','Otoinflamatuvar hastalık (FMF, TRAPS vb.)'],['caps','CAPS (kriyopirin ilişkili periyodik sendrom)'],['ifn','İnterferonopati / monogenik hastalık'],['gvhd','HKHN / GVHD'],['nefro','Nefrotik sendrom / glomerülonefrit'],['sito','Otoimmün sitopeni / Evans'],['komp','Kompleman aracılı hastalık (aHÜS, PNH vb.)'],['noro','Nöroimmünolojik hastalık'],['derm','Dermatolojik hastalık (psoriazis vb.)'],['eoz','Eozinofilik astım / hipereozinofilik sendrom'],['diger','Diğer']];
+const DIS_BY=Object.fromEntries(DISEASES);
+
+// ---------- yardımcılar ----------
+const num=x=>{ if(x==null||x==='') return null; const v=parseFloat(String(x).replace(',','.')); return isFinite(v)?v:null; };
+const fmtN=(x,d)=>{ if(x==null) return ''; const v=d==null?(x>=10?Math.round(x):Math.round(x*10)/10):Number(x.toFixed(d)); return v.toLocaleString('tr-TR',{maximumFractionDigits:2}); };
+const pad=n=>String(n).padStart(2,'0');
+const isoOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseISO=s=>{ if(!s) return null; const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m?new Date(+m[1],+m[2]-1,+m[3]):null; };
+const addDays=(iso,n)=>{ const d=parseISO(iso); if(!d) return null; d.setDate(d.getDate()+n); return isoOf(d); };
+const addMonths=(iso,n)=>{ const d=parseISO(iso); if(!d) return null; d.setMonth(d.getMonth()+n); return isoOf(d); };
+const fmtD=iso=>{ const d=parseISO(iso); return d?pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear():''; };
+const daysBetween=(a,b)=>{ const x=parseISO(a), y=parseISO(b); return x&&y?Math.round((y-x)/86400000):null; };
+function ageYears(inp,refISO){
+  const b=parseISO(inp.birth), r=parseISO(refISO||inp.today);
+  if(b&&r){ return (r-b)/(365.25*86400000); }
+  const y=num(inp.ageY), m=num(inp.ageM); if(y==null&&m==null) return null; return (y||0)+(m||0)/12;
+}
+function ageText(a){ if(a==null) return ''; if(a<1){ const m=Math.floor(a*12+1e-6); return m<1?Math.round(a*365)+' günlük':m+' aylık'; } const y=Math.floor(a); const m=Math.floor((a-y)*12+1e-6); return y+' yaş'+(m?' '+m+' ay':''); }
+function bsa(w,h){ return w&&h?Math.sqrt(w*h/3600):null; }
+
+// Steroid sınıflaması
+function gcInfo(inp){
+  const on=!!(inp.drugs&&inp.drugs.gc); const w=num(inp.weight);
+  let mgDay=num(inp.gcMgDay), mgKg=num(inp.gcMgKg); const wk=num(inp.gcWeeks);
+  if(mgDay==null&&mgKg!=null&&w) mgDay=mgKg*w; if(mgKg==null&&mgDay!=null&&w) mgKg=mgDay/w;
+  const ge=(v,t)=>v!=null&&v>=t, gt=(v,t)=>v!=null&&v>t;
+  const cdcHigh=on&&(ge(mgKg,2)||(ge(mgDay,20)&&(w==null||w>10)))&&ge(wk,2);          // CDC: ≥2 mg/kg veya ≥20 mg/gün (>10 kg), ≥14 gün
+  const ped05=on&&ge(mgKg,0.5)&&ge(wk,2);                                              // EULAR/PReS: çocukta ≥0,5 mg/kg/gün ≥2 hf immünsüpresif
+  const pjpHigh=on&&(gt(mgKg,0.4)||gt(mgDay,30));                                       // SERPE Rec 17 eşiği
+  const pjpLong=pjpHigh&&gt(wk,4);
+  const sb15=on&&ge(mgDay,15)&&ge(wk,4);                                                // SB 2026: ≥4 hf ≥15 mg/gün prednizon eşdeğeri = bağışıklık baskılanması
+  const rtx20=on&&gt(mgDay,20)&&ge(wk,4);
+  return {on,mgDay,mgKg,wk,cdcHigh,ped05,pjpHigh,pjpLong,sb15,rtx20,low:on&&!ped05};
+}
+
+// ---------- ana değerlendirme ----------
+function evaluate(inp){
+  inp=inp||{}; const today=inp.today||isoOf(new Date());
+  const D=inp.drugs||{}; const ids=Object.keys(D).filter(k=>D[k]&&DRUG_BY[k]);
+  const cls=new Set(ids.map(k=>DRUG_BY[k].c)); const has=c=>cls.has(c); const hasD=k=>ids.includes(k);
+  const cur=ids.filter(k=>D[k]==='cur'); const curCls=new Set(cur.map(k=>DRUG_BY[k].c));
+  const F=inp.flags||{}; const V=inp.vax||{}; const R=inp.res||{};
+  const w=num(inp.weight), h=num(inp.height); const age=ageYears(inp,today); const B=bsa(w,h);
+  const dis=inp.disease||''; const gc=gcInfo(inp);
+  const bio=BIO.some(has), jak=has('jak'), anyStrong=bio||jak||has('csd')||gc.on;
+  const core=ids.some(k=>{ const c=DRUG_BY[k].c; return c!=='c5'&&c!=='il5'&&c!=='mild'&&(c!=='gc'||gc.on); });
+  const bioCore=ids.some(k=>BIO.includes(DRUG_BY[k].c)&&!['c5','il5'].includes(DRUG_BY[k].c));
+  const isCount=ids.filter(k=>{ const c=DRUG_BY[k].c; return c==='csd'||BIO.includes(c)&&c!=='il5'&&c!=='c5'||c==='jak'||(c==='gc'&&gc.on); }).length;
+  const start=inp.startDate||''; const items=[];
+  const add=(sec,lvl,t,d,ref,extra)=>items.push(Object.assign({sec,lvl,t,d:d||'',ref:ref||[]},extra||{}));
+  const W=w>0;
+  const out={items,age,ageText:ageText(age),bsa:B,gc,ids,today,start,meta:{}};
+  if(!ids.length){ add('uyari','i','İlaç seçilmedi','Planlanan veya kullanılan immünsüpresif/immünmodülatör ilaçları seçin; öneriler ilaç sınıfına göre oluşur.'); return out; }
+  if(!W) add('uyari','i','Ağırlık girilmedi','Profilaksi dozları ağırlık girilince hesaplanır.');
+
+  // ===== 1. TÜBERKÜLOZ (T.C. SB Tüberküloz Tanı ve Tedavi Rehberi, 3. baskı, Nisan 2026) =====
+  const tbStrong=ids.some(k=>BIO.includes(DRUG_BY[k].c)&&!['c5','il5'].includes(DRUG_BY[k].c))||jak;
+  const tbNeeded=tbStrong||has('csd')||gc.on;
+  const immSupNow=(gc.on&&D.gc==='cur'&&gc.sb15)||cur.some(k=>['csd','tnf','il1','il6','il17','il1223','aba','ved','cd20','jak'].includes(DRUG_BY[k].c));
+  const bcg=F.bcg!==false;
+  let tstThr, thrWhy;
+  if(immSupNow){ tstThr=5; thrWhy='bağışıklığı baskılanmış (halen immünsüpresif ilaç veya ≥4 hafta ≥15 mg/gün prednizon eşdeğeri): BCG durumundan bağımsız ≥5 mm (SB 2026, Tablo 3, s.22; çocuk s.171)'; }
+  else if(tbStrong){ tstThr=10; thrWhy='çocukta biyolojik ajan kullanımı için TDT pozitiflik sınırı 10 mm (SB 2026, s.229)'+(jak&&!ids.some(k=>BIO.includes(DRUG_BY[k].c))?'; JAK inhibitörüne uyarlanmıştır':''); }
+  else { tstThr=bcg?15:10; thrWhy=bcg?'BCG aşılı çocuk: ≥15 mm (SB 2026, s.171)':'BCG aşısız, risk faktörü olmayan çocuk: ≥10 mm (SB 2026, s.171)'; }
+  out.meta.tstThr=tstThr; out.meta.thrWhy=thrWhy;
+  const testChoice=age!=null&&age<2?'2 yaş altında TDT önerilir; bu yaşta İGST sıklıkla belirsiz sonuç verir, pozitif sonuç anlamlıdır (SB 2026, Tablo 26, s.175; s.32)':(bcg?'2 yaş üstü BCG aşılı çocukta İGST önerilir (SB 2026, Tablo 26, s.175); anti-TNF öncesinde İGST tercih edilir, TDT yalnız İGST yapılamıyorsa (SB 2026, Tablo 2, s.18)':'TDT veya İGST kullanılabilir; anti-TNF öncesinde İGST tercih edilir (SB 2026, Tablo 2, s.18)');
+  out.meta.tbTest=age!=null&&age<2?'TDT':(bcg?'İGST':'İGST veya TDT');
+  if(tbNeeded){
+    const lvl=tbStrong?'z':'o';
+    add('tarama',lvl,'Tüberküloz taraması: öykü, temas, semptom + '+(age!=null&&age<2?'TDT':'İGST')+' + PA akciğer grafisi',
+      (tbStrong?'Biyolojik ajan öncesinde önce aktif TB, sonra TB enfeksiyonu (TBE) araştırılır; aktif TB varlığında biyolojik ajan kullanılmaz (SB 2026, s.227). ':'Kortikosteroid (≥15 mg/gün prednizolon eşdeğeri, >1 ay) kullanacak hastada TBE saptanırsa koruyucu tedavi endikasyonu vardır (SB 2026, Tablo 6, s.32); konvansiyonel ilaçlarda tarama düşünülmeli (EULAR 2022). ')+
+      'Test seçimi: '+testChoice+'. Bu hasta için TDT pozitiflik eşiği ≥'+tstThr+' mm: '+thrWhy+'. TDT ≥15 mm veya İGST pozitifse testler tekrarlanmaz (SB 2026, s.227). SERPE bildirgesi BCG aşılı, ≤5 yaş, steroid alan veya biyolojik başlanacak çocukta iki testi birlikte önerir (Bölüm 1, Öneri 3).',
+      tbStrong?['sbtb26','eular22','serpe1']:['sbtb26','eular22','serpe1'],{key:'tb',done:R.tst!=null&&R.tst!==''||!!R.igra});
+    if(jak&&hasD('tof')) add('tarama','i','Tofasitinib: LTBE tedavisi ilaçtan önce','Latent TB standart tedavi ile tofasitinibden önce tedavi edilir (etiket 5.1).',['xeljanz']);
+    if(has('il17')) add('tarama','z','Anti-IL-17: TB değerlendirmesi','Sekukinumab başlamadan önce aktif/latent TB değerlendirilir; aktif TB\'de başlanmaz (etiket 2.1, 5.3).',['cosentyx']);
+  }
+  // TB sonuç yorumu
+  const tst=num(R.tst); const ig=R.igra||''; const cxr=R.cxr||'';
+  const tstPos=tst!=null&&tst>=tstThr; const igPos=ig==='pos';
+  let ltbi=false, activeSusp=false;
+  if(tst!=null||ig){
+    if(tstPos||igPos){
+      if(cxr==='abn'){ activeSusp=true; add('yorum','z','TB testi pozitif ve akciğer grafisi anormal: aktif TB araştırılmalı','Aktif TB dışlanmadan (öykü, muayene, akciğer grafisi, gerekirse bakteriyolojik inceleme) biyolojik ajan başlanmaz. TB hastalığı varlığında biyolojik ajan kullanılmaz; TB tedavisi bitince başlanabilir (SB 2026, s.227–228). Çocuk göğüs/çocuk enfeksiyon hastalıkları ile birlikte yönetin.',['sbtb26'],{alert:1}); }
+      else { ltbi=cxr==='normal'; add('yorum',cxr==='normal'?'z':'o',cxr==='normal'?'TB enfeksiyonu (LTBE/TBE): koruyucu tedavi endikasyonu':'TB testi pozitif: önce akciğer grafisi',(tstPos?'TDT '+fmtN(tst)+' mm ≥ '+tstThr+' mm. ':'')+(igPos?'İGST pozitif. ':'')+(cxr==='normal'?'Akciğer grafisi normal; aktif hastalık klinik olarak dışlandıysa TBE kabul edilir. TB’ye yatkınlık yapan biyolojik ajan başlanacak, kortikosteroid kullanacak hastalarda ve 0–18 yaş çocuklarda TBE saptanınca koruyucu tedavi verilir (SB 2026, Tablo 6, s.32).':'Pozitif testte PA ve lateral akciğer grafisi çekilir (SERPE Bölüm 2, Öneri 9); aktif TB dışlanınca koruyucu tedavi.'),['sbtb26','serpe2']); }
+    } else {
+      if(tst!=null&&!ig) add('yorum','o','TDT negatif ('+fmtN(tst)+' mm < '+tstThr+' mm)',(age!=null&&age<2?'2 yaş altında TDT önerilen testtir. ':'Biyolojik öncesinde tercih edilen test İGST’dir; yapılmadıysa İGST istenir (SB 2026, Tablo 2 ve 26). ')+'TDT iki basamaklı testte de negatifse ve TBE kuvvetle düşünülüyorsa İGST yapılır; negatif TDT’de 1–4 hafta içinde ikinci TDT yapılabilir (SB 2026, Tablo 2–3).',['sbtb26','serpe1']);
+      if(ig==='ind') add('yorum','o','İGST belirsiz (indeterminate)','5 yaş altında, özellikle 2 yaş altında İGST sıklıkla belirsiz çıkar (SB 2026, s.171). TDT yapılmadıysa yapın, İGST’yi tekrarlayın, TB riskini bireysel değerlendirin; belirsiz İGST’de akciğer grafisi endikedir (SERPE Bölüm 1, Öneri 5–6).',['sbtb26','serpe1']);
+      if((tst==null||tst<tstThr)&&ig==='neg') add('yorum','i','TB taraması negatif','Testler negatif. İmmünsüpresyon ve küçük yaş yanlış negatifliğe yol açabilir. TBE saptanmayan hastalarda yılda bir kez TBE taraması uygundur (SB 2026, s.229).',['sbtb26','serpe2']);
+      if(F.tbContact&&(ig==='neg'||(tst!=null&&tst<tstThr))) add('profilaksi','o','Yakın TB teması + negatif testler: kemoprofilaksi','Temas riski varsa testler negatif olsa da 2 ay (8–10 hafta) kemoprofilaksi verilir ve testler tekrarlanır; küçük çocuk ve immünsüpresiflerde testler yanlış negatif olabilir (SERPE Bölüm 2, Öneri 8). Temaslılarda negatif test 2 ay sonra tekrarlanır (SB 2026, Tablo 3). Çocuk enfeksiyon/çocuk göğüs ile birlikte karar verin.',['serpe2','sbtb26']);
+    }
+  }
+  if(F.tbContact&&!(tst!=null||ig)) add('uyari','z','Yakın TB teması bildirildi','TDT, İGST ve akciğer grafisi birlikte yapılmalı (SERPE Bölüm 2, Öneri 6); aktif TB dışlanmadan biyolojik/JAK başlanmaz (SB 2026).',['serpe2','sbtb26'],{alert:1});
+  if(ltbi){
+    const inh=W?Math.min(10*w,300):null, rif=W?Math.min(15*w,600):null;
+    const rpt=W?(w<10?null:w<=14?300:w<=25?450:w<=32?600:w<=50?750:900):null;
+    let other='';
+    if(age==null||age>=2) other+=' 3HP (≥2 yaş): haftada bir İNH 15 mg/kg (maks. 900 mg)'+(W?' → '+fmtN(Math.min(15*w,900))+' mg':'')+' + rifapentin ağırlığa göre (10–14 kg 300, 14,1–25 kg 450, 25,1–32 kg 600, 32,1–50 kg 750, >50 kg 900 mg)'+(rpt?' → '+rpt+' mg':'')+', 12 doz; nöropati için doz başına 50 mg piridoksin.';
+    if((age==null||age>=13)&&(!W||w>=25)) other+=' 1HP (≥13 yaş, ≥25 kg): günlük İNH 300 mg + rifapentin 600 mg, 1 ay.';
+    add('profilaksi','z','TBE koruyucu tedavisi',
+      'Bağışıklığı baskılanmış çocukta ve TNF-alfa blokörü/diğer immünsüpresif tedavi alanlarda önerilen: izoniazid (İNH) 10 mg/kg/gün (maks. 300 mg)'+(W?' → '+fmtN(inh)+' mg/gün':'')+', 9 ay (SB 2026, s.33–34, 176). İNH kullanılamazsa veya kaynak olgu İNH dirençliyse rifampisin 15 mg/kg/gün (maks. 600 mg)'+(W?' → '+fmtN(rif)+' mg/gün':'')+', 4 ay. Rehberdeki diğer rejimler (genel TBE tedavisi için): 3HR (İNH + RİF aynı dozlarla 3 ay).'+other+
+      ' Biyolojik ajan, koruyucu tedavinin 1. ayı tamamlanınca birlikte kullanılır; ciddi organ tutulumu veya hayatı tehdit eden durumda koruyucu tedavi ile birlikte başlanabilir (SB 2026, s.227). Diğer biyolojik/JAK inhibitörlerinde de ≥1 ay önce başlanması önerilir (SERPE Bölüm 2). Tedavinin ilk 3 ayında KCFT, hepatotoksisite riski olanlarda ayda bir (SB 2026, s.36).'+
+      (hasD('tof')?' Tofasitinib ile güçlü CYP3A4 indükleyici rifampisin birlikte önerilmez (etiket).':'')+(ids.includes('cni')?' Rifamisinler kalsinörin inhibitörü düzeylerini düşürür; ilaç düzeyi izlenmeli.':'')+(hasD('mtx')?' İNH + metotreksatta karaciğer testleri izlenmeli (EULAR 2022).':''),
+      ['sbtb26','serpe2'].concat(hasD('tof')?['xeljanz']:[]).concat(hasD('mtx')?['eular22']:[]),{dose:1});
+    if(start){ const minStart=addDays(today,30); add('uyari','z','Koruyucu tedavi ile biyolojik başlangıcı arasındaki süre','Koruyucu tedavi bugün başlarsa biyolojik ajan en erken '+fmtD(minStart)+' tarihinde başlanabilir (1. ay tamamlanınca; SB 2026, s.227).'+(daysBetween(today,start)!=null&&daysBetween(today,start)<30?' Planlanan başlangıç ('+fmtD(start)+') bu süreden önce: erteleme veya acil durum gerekçesi değerlendirilmeli.':''),['sbtb26'],{alert:1}); }
+  }
+
+  // ===== 2. HEPATİT B / C / HIV =====
+  if(core){
+  add('tarama','z','Hepatit B: HBsAg, anti-HBc (total), anti-HBs (titre)','Tüm hastalar konvansiyonel, biyolojik, JAK inhibitörü, immünsüpresif veya glukokortikoid öncesi taranır (EULAR 2022, Öneri 4; EASL 2017). Anti-HBs tüm çocuklarda tedavi öncesi bakılır; <10 mIU/mL ise yeniden aşılama (SERPE Öneri 12).',['eular22','easl17','serpe1'],{key:'hbv',done:!!(R.hbsag||R.antihbc||R.antihbs!=null&&R.antihbs!=='')});
+  const hcvLvl=(F.hcvRisk)?'o':(bio||jak?'d':'d');
+  add('tarama',hcvLvl,'Hepatit C: anti-HCV',(F.hcvRisk?'Risk faktörü veya ALT yüksekliği var: tarama önerilir. ':'Çocukta rutin tarama önerilmez; risk faktörü veya ALT yüksekliğinde yapılır (SERPE Öneri 16). Erişkin EULAR 2022: tedavi öncesi düşünülmeli. ')+'Anti-HCV pozitifse HCV RNA (EULAR 2022, Öneri 5).',['serpe1','eular22'],{key:'hcv',done:!!R.antihcv});
+  if(bioCore||jak) add('tarama',bioCore?'o':'d','HIV: anti-HIV','bDMARD öncesi önerilir, diğer ilaçlarda düşünülmeli (EULAR 2022, Öneri 6 – erişkin önerisi; çocuğa özgü öneri bulunmuyor).',['eular22'],{key:'hiv',done:!!R.hiv});
+  }
+  // HBV yorum
+  const hbs=R.hbsag, hbc=R.antihbc, ahbs=num(R.antihbs);
+  if(hbs==='pos'){
+    add('yorum','z','HBsAg pozitif: hepatoloji ve antiviral profilaksi','Çocuk gastroenteroloji/hepatoloji konsültasyonu, HBV DNA ve ALT. Tüm HBsAg pozitif hastalara immünsüpresyon öncesinde entekavir, tenofovir disoproksil veya tenofovir alafenamid tedavi ya da profilaksi olarak verilir (EASL 2017; EULAR 2022). Profilaksi immünsüpresyon bitiminden sonra en az 12 ay (rituksimab içeren rejimlerde 18 ay) sürer; profilaksi sırasında 3–6 ayda bir KCFT ve HBV DNA (EASL 2017, erişkin). Pediatrik doz hepatolojiyle belirlenir.',['easl17','eular22'],{alert:1});
+  } else if(hbs==='neg'&&hbc==='pos'){
+    const rtx=has('cd20');
+    add('yorum',rtx?'z':'o','HBsAg negatif / anti-HBc pozitif (geçirilmiş HBV)',
+      'Bazal ALT ve HBV DNA. '+(rtx?'Rituksimab yüksek reaktivasyon riski taşır: antiviral profilaksi (entekavir/tenofovir) hepatolojiyle başlanır (EASL 2017: yüksek riskte profilaksi; EULAR 2022: rituksimabda HBV DNA düzeyinden bağımsız düşünülebilir). Profilaksi bitiminden sonra ≥18 ay sürer (EASL).':'Tedavi süresince 3–6 ayda bir ALT ve HBV DNA ile izlem (EULAR 2022); HBV DNA saptanırsa hepatolojiyle antiviral tedavi değerlendirilir. Düşük anti-HBs titresi daha yüksek riskle ilişkilidir.')+(R.hbvdna==='det'?' HBV DNA saptanmış: hepatoloji konsültasyonu ve antiviral tedavi değerlendirmesi.':''),
+      ['eular22','easl17'],{alert:rtx?1:0});
+  } else if(hbs==='neg'&&(hbc==='neg'||!hbc)&&ahbs!=null){
+    if(ahbs<10) add('asi','o','Anti-HBs <10 mIU/mL: hepatit B aşılaması / rapel','Tedavi öncesinde HBV aşı serisi veya rapel doz; aşı sonrası anti-HBs ile serokonversiyon kontrol edilir (SERPE Öneri 12–13; İBH\'de hedef anti-HBs >10 IU/L, ECCO 3.3).'+(start?' İnaktif aşı ideal olarak tedaviden ≥2 hafta önce: son tarih '+fmtD(addDays(start,-14))+'.':''),['serpe1','ecco21','cdcimm']);
+    else add('yorum','i','Anti-HBs ≥10 mIU/mL: koruyucu','Seroloji tekrarlanmaz (SERPE Öneri 13).',['serpe1']);
+  }
+  if(R.antihcv==='pos') add('yorum','z','Anti-HCV pozitif','HCV RNA bakılır; RNA pozitifse antiviral tedavi için yönlendirilir (EULAR 2022, Öneri 5).'+(R.hcvrna==='pos'?' HCV RNA pozitif: çocuk gastroenteroloji/hepatolojiye yönlendirin.':''),['eular22']);
+  if(R.hiv==='pos') add('yorum','z','Anti-HIV pozitif','Doğrulama testi ve çocuk HIV kliniğine yönlendirme; immünsüpresif tedavi kararı birlikte verilir.',['eular22'],{alert:1});
+
+  // ===== 3. VİRAL SEROLOJİLER, PARAZİT =====
+  const varImm=F.varHx==='yes'||num(V.varDoses)>=2;
+  if(core&&!varImm) add('tarama','o','Suçiçeği (VZV) IgG','Geçirilmiş suçiçeği/zona, 2 doz aşı veya belgelenmiş bağışıklığı olmayanlarda (SERPE Öneri 17).',['serpe1'],{key:'vzv',done:!!R.vzv});
+  if(core&&!(num(V.mmrDoses)>=2)) add('tarama','o','Kızamık (KKK) IgG','KKK aşılaması eksik veya şüpheliyse seroloji (SERPE Öneri 10).',['serpe1'],{key:'measles',done:!!R.measles});
+  if(dis==='ibh'){
+    add('tarama','o','İBH: EBV, CMV, HAV (ve HBV, HCV, HIV, VZV, kızamık) serolojileri','Tüm İBH hastalarında bazalde, özellikle immünsüpresif tedavi öncesinde viral seroloji önerilir (ECCO 2021, 3.1).'+(has('csd')&&ids.includes('aza')?' EBV IgG negatif hastada tiyopürin kullanımı dikkatle değerlendirilmelidir (ECCO 3.12).':''),['ecco21'],{key:'ibhsero',done:!!(R.ebv||R.cmv||R.hav)});
+    add('izlem','o','İBH: her atakta C. difficile, dirençli kolitte CMV','Her alevlenmede C. difficile taraması (özellikle immünsüpresif tedavide); refrakter hastalıkta CMV koliti araştırılır (ECCO 5.4, 3.9).',['ecco21']);
+  }
+  if(ids.includes('aza')&&R.ebv==='neg') add('yorum','o','EBV IgG negatif + tiyopürin','Tiyopürin kullanımı dikkatle değerlendirilmeli (ECCO 3.12).',['ecco21']);
+  const strongyRisk=F.strongy||F.eosin&&F.strongy;
+  if(F.strongy||F.eosin||has('il5')){
+    add('tarama',F.strongy?'o':'d','Strongyloides serolojisi (± dışkı incelemesi)','Endemik bölgeden gelen/seyahat eden, özellikle eozinofilisi olan çocukta seroloji önerilir (SERPE Öneri 18). Kortikosteroid veya immünsüpresif başlanacak hastada Strongyloides düşünülmelidir (CDC).'+(has('il5')?' Mepolizumab öncesinde mevcut helmint enfeksiyonu tedavi edilir (etiket 5.5).':''),['serpe1','cdcstrongy'].concat(has('il5')?['nucala']:[]),{key:'strongy',done:!!R.strongy});
+  }
+  if(R.strongy==='pos'){
+    const iv=W?w*0.2:null;
+    add('profilaksi','z','Strongyloides pozitif: immünsüpresyondan önce tedavi',(W&&w<15?'Ağırlık <15 kg: ivermektin güvenliği bu ağırlıkta gösterilmemiştir (CDC); tedavi seçimi çocuk enfeksiyonla. ':'')+'İvermektin 200 µg/kg/gün ağızdan, 1–2 gün'+(W&&w>=15?' → '+fmtN(iv,1)+' mg/gün':'')+'. Alternatif: albendazol 400 mg günde 2 kez, 7 gün (CDC dozu). Hiperenfeksiyonda immünsüpresyon azaltılır ve ivermektin dışkı/balgam 2 hafta negatif olana dek sürdürülür (CDC).',['cdcstrongy'],{dose:1,alert:1});
+  }
+
+  // ===== 4. İLAÇA ÖZGÜ =====
+  if(jak){
+    const alc=num(R.alc), anc=num(R.anc), hb=num(R.hb);
+    const lim=[]; if(hasD('tof')) lim.push('Tofasitinib: ALC <500/mm³, ANC <1000/mm³ veya Hb <9 g/dL ise başlanmaz (etiket)'); if(hasD('bar')) lim.push('Barisitinib: ALC <500/mm³, ANC <1000/mm³ veya Hb <8 g/dL ise başlanmaz/ara verilir; eGFR <30 mL/dk/1,73 m²\'de önerilmez (etiket)');
+    if(hasD('rux')||hasD('upa')) lim.push((hasD('rux')?'Ruksolitinib':'')+(hasD('rux')&&hasD('upa')?' / ':'')+(hasD('upa')?'Upadasitinib':'')+': eşikler için ürün bilgisine bakın (bu uygulamada doğrulanmadı)');
+    add('tarama','z','JAK inhibitörü: tam kan sayımı (ALC, ANC, Hb), viral hepatit, TB'+(hasD('bar')?', böbrek fonksiyonu':''),lim.join('. ')+'. Viral hepatit taraması klinik kılavuzlara göre yapılır; canlı aşılardan kaçınılır (etiketler).',[].concat(hasD('tof')?['xeljanz']:[]).concat(hasD('bar')?['olumiant']:[]),{key:'jak',done:alc!=null||anc!=null||hb!=null});
+    const bad=[]; if(alc!=null&&alc<500) bad.push('ALC '+alc); if(anc!=null&&anc<1000) bad.push('ANC '+anc); if(hb!=null&&((hasD('tof')&&hb<9)||(hasD('bar')&&hb<8))) bad.push('Hb '+hb);
+    if(bad.length) add('yorum','z','JAK inhibitörü başlangıç eşiği karşılanmıyor: '+bad.join(', '),'Etiket eşiklerinin altında: tedavi başlanmamalı veya ara verilmeli (etiket).',[].concat(hasD('tof')?['xeljanz']:[]).concat(hasD('bar')?['olumiant']:[]),{alert:1});
+    if(hasD('tof')) add('izlem','i','Tofasitinib ilaç etkileşimleri','Güçlü CYP3A4 inhibitörü (ketokonazol) veya orta CYP3A4 + güçlü CYP2C19 inhibitörü (flukonazol) eklenirse tofasitinib dozu değiştirilir; güçlü CYP3A4 indükleyici (rifampisin) ile birlikte önerilmez (etiket).',['xeljanz']);
+  }
+  if(has('cd20')){
+    add('tarama','z','Rituksimab: IgG, IgA, IgM ve lenfosit alt grupları (B hücre), tam kan','Tedavi öncesinde bakılır; düşükse tedavi sırasında periyodik tekrar (SERPE Öneri 19, 21). Rituksimab öncesinde kronik veya geçirilmiş HBV serolojisi şarttır (SERPE Bölüm 1).',['serpe1'],{key:'ig',done:!!R.igg});
+    add('izlem','o','Rituksimab: enfeksiyon sıklığı/ağırlığı ve immünglobulin izlemi','Ig replasman gereksinimi olabilecek hastaları belirlemek için enfeksiyonlar izlenir (SERPE Öneri 20). Son 6 ay içinde B hücre tüketen tedavi alan hastada tetanoz aşısı endikasyonunda pasif bağışıklama önerilir (EULAR/PReS Öneri 3).',['serpe1','eularpres21']);
+    if(R.igg==='low') add('yorum','o','Bazal hipogamaglobulinemi','Tedavi sırasında periyodik Ig izlemi; ciddi/tekrarlayan enfeksiyonda Ig replasmanı değerlendirilir (SERPE Öneri 19–20). Hipogamaglobulinemi, anti-TNF kullanımında PJP risk faktörlerinden biridir (SERPE Bölüm 2, Öneri 20).',['serpe1','serpe2']);
+  }
+  if(has('c5')){
+    add('asi','z','Kompleman C5 inhibitörü: meningokok aşıları (MenACWY + MenB) ilk dozdan ≥2 hafta önce',
+      'Aşılar ideal olarak ilk dozdan en az 2 hafta önce tamamlanır veya güncellenir. MenACWY: yaşa ve ürüne göre 2–4 dozluk primer seri; rapel <7 yaşta seriden 3 yıl sonra ve sonra 5 yılda bir, ≥7 yaşta 5 yılda bir, tedavi sürdükçe. MenB (≥10 yaş): 3 doz (0, 1–2, 6. ay), aynı ürünle; seriden 1 yıl sonra rapel, sonra 2–3 yılda bir (CDC). 10 yaş altında MenB için ulusal ruhsat/öneriye bakın. Pnömokok ve Hib aşıları da yapılır (etiket 5.3).'+(start?' İlk C5 dozu '+fmtD(start)+' ise aşılar için son tarih: '+fmtD(addDays(start,-14))+'.':''),
+      ['cdcmen','cdcmenrec','soliris'],{alert:1});
+    add('profilaksi','z','C5 inhibitörü: antibakteriyel profilaksi','Tedavi acilen, aşılamadan önce veya aşıdan sonraki 2 hafta içinde başlanacaksa antibakteriyel profilaksi verilir ve aşılar en kısa sürede yapılır (etiket 5.1–5.2). Tedavi süresince antimikrobiyal profilaksi düşünülebilir (CDC); ajan ve doz kurum protokolüne ve ürün bilgisine göre. Aşı ve profilaksiye rağmen meningokok riski belirgin olarak sürer: ateş ve meningokok bulgularında acil başvuru eğitimi verilmelidir (CDC).',['soliris','cdcmen']);
+    if(age!=null&&age>=12) add('izlem','i','Adölesan: gonokok enfeksiyonu riski','C5 inhibitörü altında yaygın gonokok enfeksiyonları bildirilmiştir; cinsel aktif adölesanda danışmanlık ve gerekirse tarama (etiket 5.3).',['soliris']);
+  }
+  if(has('il17')) add('izlem','o','Anti-IL-17: mukokütanöz kandidiyaz ve İBH','Mukokütanöz Candida enfeksiyonu artmıştır; izlemde değerlendirilir. İBH\'de dikkatli kullanılır (etiket 5.1, 5.4).',['cosentyx']);
+  if(has('tnf')) add('asi','d','Anti-TNF: ek MenACWY rapeli','Anti-TNF kullananlarda meningokok seroproteksiyonu daha düşük bulunmuştur; ek MenACWY rapeli düşünülebilir (SERPE Bölüm 2, tartışma).',['serpe2']);
+
+  // ===== 5. PJP PROFİLAKSİSİ =====
+  const pj=[]; let pjLvl=null; const up=(l,why,ref)=>{ pj.push({why,ref}); const order={z:4,o:3,k:2,d:1}; if(!pjLvl||order[l]>order[pjLvl]) pjLvl=l; };
+  if(hasD('cyc')) up('z','Siklofosfamid (SERPE Öneri 18: önerilir)',['serpe2']);
+  if(dis==='vask'||dis==='miyo') up('k','Sistemik vaskülit / inflamatuvar miyopati (SERPE Öneri 16)',['serpe2']);
+  if(F.ild) up('k','İnterstisyel/kronik akciğer hastalığı (SERPE Öneri 16, 20)',['serpe2']);
+  const isOther=ids.filter(k=>k!=='gc'&&(DRUG_BY[k].c==='csd'||(BIO.includes(DRUG_BY[k].c)&&!['il5','c5'].includes(DRUG_BY[k].c))||DRUG_BY[k].c==='jak')).length;
+  if(gc.pjpLong) up('k','Uzun süreli yüksek doz glukokortikoid: prednizon >0,4 mg/kg/gün veya >30 mg/gün, >4 hafta (SERPE Öneri 17; erişkinde >15–30 mg/gün >2–4 hf, EULAR 2022)',['serpe2','eular22']);
+  if(gc.pjpHigh&&isOther>=1) up('k','Yüksek doz glukokortikoid + bir veya iki immünsüpresif ajan (SERPE Öneri 16)',['serpe2']);
+  if(has('cd20')&&(isOther>=2||gc.rtx20)) up('d','Rituksimab + ek immünsüpresif veya prednizon >20 mg/gün ≥4 hafta (SERPE Öneri 19)',['serpe2']);
+  const alc=num(R.alc), cd4=num(R.cd4);
+  const tnfRF=[gc.pjpHigh&&'yüksek doz kortikosteroid',F.ild&&'kronik akciğer hastalığı',(F.lymphPers||(alc!=null&&alc<500))&&'persistan lenfopeni',F.hypoalb&&'hipoalbüminemi',(R.igg==='low'||F.hypogam)&&'hipogamaglobulinemi'].filter(Boolean);
+  if(has('tnf')&&tnfRF.length>=2) up('d','Anti-TNF + ≥2 risk faktörü ('+tnfRF.join(', ')+') (SERPE Öneri 20)',['serpe2']);
+  if((alc!=null&&alc<500)||(cd4!=null&&cd4<200)) up('k','Lenfosit <500/mm³ veya CD4 <200/µL (SERPE Öneri 21)',['serpe2']);
+  if(dis==='ibh'){ if(isCount>=3) up('k','İBH\'de üçlü immünsüpresif tedavi: TMP-SMX güçlü düşünülmeli (ECCO 6.3)',['ecco21']); else if(isCount===2&&ids.includes('cni')) up('d','İBH\'de ikili tedavi (kalsinörin inhibitörü içeriyor) (ECCO 6.3)',['ecco21']); if(jak&&(gc.pjpHigh||(alc!=null&&alc<500))) up('d','İBH: JAK inhibitörü + yüksek doz GC veya lenfopeni (ECCO 6.3)',['ecco21']); }
+  if(pj.length){
+    let dose='TMP-SMX: trimetoprim 5 mg/kg/gün (veya 150 mg/m²/gün), maks. 160 mg TMP, haftada 3 gün (ardışık veya gün aşırı), ağızdan veya IV (SERPE Öneri 22, Tablo 4).';
+    if(W){ const byKg=Math.min(5*w,160); const byM2=B?Math.min(150*B,160):null; dose+=' → '+fmtN(w)+' kg: '+fmtN(byKg)+' mg TMP/gün'+(byM2?' (vücut yüzeyine göre '+fmtN(byM2)+' mg; VYA '+fmtN(B,2)+' m²)':'')+', haftada 3 gün; 40 mg TMP/5 mL süspansiyonla yaklaşık '+fmtN(byKg/8,1)+' mL.'; }
+    let alt='Alternatifler (SERPE Tablo 4): dapson 2 mg/kg/gün (maks. 100 mg)'+(W?' → '+fmtN(Math.min(2*w,100))+' mg':'')+' veya 4 mg/kg haftada bir (maks. 200 mg), >1 ay; atovakuon '+(age!=null&&age<2&&age>=4/12?'45 mg/kg/gün (4–24 ay)':'30 mg/kg/gün (1–3 ay ve >2 yaş)')+', maks. 1500 mg'+(W?' → '+fmtN(Math.min((age!=null&&age<2&&age>=4/12?45:30)*w,1500))+' mg':'')+'; pentamidin 4 mg/kg IV (maks. 300 mg) 4 haftada bir (>2 yaş) veya 300 mg inhaler 4 haftada bir (>5 yaş). TMP-SMX tolere edilemezse tercih atovakuondur (SERPE Öneri 23).';
+    add('profilaksi',pjLvl,'Pneumocystis jirovecii (PJP) profilaksisi',pj.map(x=>'• '+x.why).join('\n')+'\n'+dose+' '+alt+(gc.pjpLong?' Prednizon <15 mg/gün\'e inince ve başka risk faktörü yoksa profilaksi kesilir (SERPE Öneri 17).':''),[...new Set(pj.flatMap(x=>x.ref))],{dose:1});
+  } else if(core) add('profilaksi','i','PJP profilaksisi: seçilen bilgilere göre belirgin endikasyon yok','Siklofosfamid, vaskülit/miyozit, yüksek doz uzun süreli steroid, kombinasyon tedavisi, rituksimab + steroid, anti-TNF + ≥2 risk faktörü veya lenfopeni/CD4 düşüklüğü olursa yeniden değerlendirin (SERPE Bölüm 2, Öneri 16–21).',['serpe2']);
+  if(F.neutro) add('profilaksi','d','Uzamış ağır nötropeni (ANC <500/mm³, >1 hafta): küf profilaksisi','Ağızdan posakonazol düşünülebilir; 13 yaş üstünde 200 mg 8 saatte bir (SERPE Öneri 15; uzmanlar arası uzlaşısı en düşük öneri).',['serpe2']);
+
+  // ===== 6. AŞI PLANI =====
+  // canlı aşı uygunluğu
+  const liveBlockers=cur.filter(k=>['aza','mmf','cni','cyc','cd20','jak','il17','il1223','aba','ved'].includes(k)||['cd20','jak','il17','il1223','aba','ved'].includes(DRUG_BY[k].c));
+  const curGcIS=D.gc==='cur'&&(gc.ped05||gc.cdcHigh);
+  const exceptionOnly=cur.length>0&&!liveBlockers.length&&!curGcIS&&cur.every(k=>['mtx','gc','hcq','ssz'].includes(k)||['tnf','il1','il6','mild'].includes(DRUG_BY[k].c));
+  const liveNow=cur.length===0||cur.every(k=>DRUG_BY[k].c==='mild'||k==='gc'&&!gc.ped05&&!gc.cdcHigh);
+  const ivigMonths={'300':8,'400':8,'1000':10,'2000':11,'varizig':5}[V.ivigDose]||null;
+  const ivigUntil=V.ivigDate&&ivigMonths?addMonths(V.ivigDate,ivigMonths):null;
+  const liveDeadline=start?addDays(start,-28):null; const inactDeadline=start?addDays(start,-14):null;
+  const daysToStart=start?daysBetween(today,start):null;
+  let liveStatus='';
+  if(!liveNow&&!exceptionOnly) liveStatus='Halen kullanılan tedavi nedeniyle canlı aşılar kontrendike (EULAR/PReS OP6; CDC). Kemoterapi/immünsüpresif kesildikten 3 ay, anti-B hücre tedavisinden 6 ay, yüksek doz steroid kesildikten 1 ay sonra yapılabilir (CDC).';
+  else if(exceptionOnly) liveStatus='Halen yalnız metotreksat, düşük doz glukokortikoid, anti-TNF, anti-IL-1 veya anti-IL-6 kullanıyor: KKK rapeli metotreksatta yapılabilir, diğerlerinde düşünülebilir; suçiçeği aşısı (aşısız/geçirmemiş) metotreksatta güçlü düşünülmeli, diğerlerinde düşünülebilir (EULAR/PReS Öneri 5–6).';
+  else if(start&&daysToStart!=null&&daysToStart<28) liveStatus='Planlanan başlangıca '+daysToStart+' gün var: canlı aşı sonrası immünsüpresyon için gereken 4 haftalık süre yok (CDC). Tedavi ertelenemiyorsa canlı aşı yapılmaz; gerekli tedavi aşı için ertelenmez (EULAR/PReS OP3).';
+  else liveStatus=start?'Canlı aşılar için son tarih: '+fmtD(liveDeadline)+' (tedaviden ≥4 hafta önce; CDC). İnaktif aşılar için: '+fmtD(inactDeadline)+' (≥2 hafta önce).':'Canlı aşılar tedaviden ≥4 hafta, inaktif aşılar ≥2 hafta önce yapılmalı (CDC; EULAR/PReS OP3: 2–4 hafta).';
+  if(ivigUntil) liveStatus+=' Son IVIG/VZIG nedeniyle kızamık ve suçiçeği aşıları en erken '+fmtD(ivigUntil)+' tarihinde ('+ivigMonths+' ay; CDC Tablo 3-6).';
+  if(gc.on&&gc.cdcHigh) liveStatus+=' Yüksek doz steroid (≥2 mg/kg veya ≥20 mg/gün, ≥14 gün): canlı aşı steroid kesildikten en az 1 ay sonra (CDC).';
+  out.meta.liveStatus=liveStatus;
+  if(core||has('c5')) add('asi','i','Aşı zamanlaması',liveStatus+' İnaktif aşılar glukokortikoid veya DMARD altında güvenle uygulanabilir (EULAR/PReS OP5); aşılar hastalığın sakin döneminde tercih edilir. Sarıhumma aşısından tüm immünsüpresif hastalarda kaçınılır (EULAR/PReS Öneri 7). Aşı durumu her yıl gözden geçirilir (EULAR/PReS OP1).',['cdcimm','eularpres21'].concat(ivigUntil?['cdcabint']:[]),{alert:!liveNow&&!exceptionOnly?0:0});
+  const liveOK=liveNow||exceptionOnly; const liveWindow=!(start&&daysToStart!=null&&daysToStart<28)||exceptionOnly;
+  // VZV
+  if(R.vzv==='neg'||(R.vzv==='eq')){
+    if(liveOK&&liveWindow&&!ivigUntil) add('asi',exceptionOnly?'k':'z','VZV IgG negatif: suçiçeği aşısı','Tedaviden önce suçiçeği aşısı (ideal ≥4 hafta önce; CDC, SERPE Bölüm 2 Öneri 2).'+(exceptionOnly?' Halen tedavi altında: EULAR/PReS Öneri 6 koşullarında.':'')+(liveDeadline&&!exceptionOnly?' Son tarih: '+fmtD(liveDeadline)+'.':''),['serpe2','cdcimm','eularpres21']);
+    else add('asi','o','VZV IgG negatif: canlı aşı şu an uygun değil','Canlı aşı yapılamıyorsa hasta ve aile, suçiçeği/zona temasında acil başvuru ve temas sonrası profilaksi konusunda bilgilendirilir (EULAR 2022, Öneri 7; SERPE Bölüm 2).',['eular22','serpe2']);
+    const vz=W?Math.min(625,125*Math.ceil(w/10)):null;
+    add('profilaksi','o','Suçiçeği/zona teması sonrası profilaksi (bilgilendirme)','Temastan sonra 10 gün içinde (tercihen 7): VZIG 125 U/10 kg (maks. 625 U)'+(W?' → '+vz+' U':'')+' veya VZIG yoksa IVIG (CDC tablosunda 400 mg/kg'+(W?' → '+fmtN(400*w)+' mg':'')+'; SERPE bildirgesinde 200 mg/kg). Alternatif: temasın 7–14. günlerinde asiklovir 10 mg/kg 4 kez/gün (maks. 3200 mg/gün)'+(W?' → '+fmtN(Math.min(10*w,800))+' mg/doz':'')+' veya valasiklovir 20 mg/kg 3 kez/gün (maks. 3000 mg/gün)'+(W?' → '+fmtN(Math.min(20*w,1000))+' mg/doz':'')+' (SERPE Bölüm 2, Öneri 4–5). VZIG/IVIG sonrası kızamık-suçiçeği aşıları için 5–8 ay beklenir (CDC).',['serpe2','cdcabint'],{dose:1});
+  }
+  if(R.measles==='neg'||R.measles==='eq'){
+    if(liveOK&&liveWindow&&!ivigUntil) add('asi',exceptionOnly?'d':'z','Kızamık IgG negatif: KKK aşısı','Aşılanmamışsa tedaviden 2–4 hafta önce (SERPE Bölüm 2, Öneri 1; CDC ≥4 hafta).'+(exceptionOnly?' Halen tedavi altında: KKK rapeli EULAR/PReS Öneri 5 koşullarında.':''),['serpe2','cdcimm','eularpres21']);
+    else add('asi','o','Kızamık IgG negatif: canlı aşı şu an uygun değil','Kızamık temasında acil başvuru konusunda aile bilgilendirilir; hane halkının KKK aşıları tamamlanır (CDC).',['cdcimm']);
+  }
+  // influenza
+  if(core&&(age==null||age>=0.5)) add('asi','o','İnfluenza: her yıl inaktif aşı + hane halkı','6 ay ve üzerindeki tüm çocuklara yıllık inaktif influenza aşısı, aile bireyleri de aşılanır (SERPE Bölüm 2, Öneri 3; EULAR/PReS Öneri 1; CDC). Canlı atenüe (burun) influenza aşısı hastaya yapılmaz (EULAR/PReS OP6).'+(V.flu?' Bu sezon yapılmış.':''),['serpe2','eularpres21','cdcimm']);
+  // pnömokok
+  const caps=dis==='caps';
+  const pcvN=num(V.pcvDoses)||0, ppsvN=num(V.ppsvDoses)||0, pcv20=!!V.pcv20;
+  let pTxt='';
+  if(age!=null&&age<2) pTxt='2 yaş altı: ulusal takvime göre PCV serisini tamamlayın; 2 yaşından sonra risk grubu kuralları uygulanır (CDC).';
+  else if(pcv20) pTxt='PCV20 almış: risk grubu pnömokok aşılaması tamam (CDC).';
+  else if(age!=null&&age<6){
+    if(pcvN<3) pTxt='3 dozdan az PCV: son dozdan ≥8 hafta sonra, 8 hafta arayla 2 doz PCV15 veya PCV20 (CDC). PCV20 hiç yapılmadıysa sonrasında aşağıdaki tamamlama adımı uygulanır.';
+    else if(ppsvN>=1) pTxt='PCV serisi tamam, PCV20 yok, daha önce PPSV23 var: ilk PPSV23\'ten en az 5 yıl sonra 1 doz '+(caps?'PCV20':'PCV20 veya PPSV23')+' (seri tamamlanır) (CDC).';
+    else pTxt='PCV serisi tamam, PCV20 yok: son PCV\'den ≥8 hafta sonra 1 doz '+(caps?'PCV20':'PCV20 (veya PPSV23; PPSV23 yapılırsa ≥5 yıl sonra PCV20 veya 2. PPSV23)')+' (CDC).';
+  } else {
+    if(pcvN===0) pTxt='Hiç PCV yok: son pnömokok aşısından ≥8 hafta sonra 1 doz PCV15 veya PCV20; PCV15 yapılırsa ardından PPSV23 (daha önce yapılmadıysa) (CDC).'+(caps?' CAPS: PCV20 tercih edin.':'');
+    else if(ppsvN>=2) pTxt='PCV13/15 + 2 doz PPSV23: aşılama tamam (CDC).';
+    else if(ppsvN===1) pTxt='PCV13/15 almış, PCV20 yok, 1 doz PPSV23: ilk PPSV23\'ten ≥5 yıl sonra '+(caps?'PCV20':'PCV20 veya PPSV23')+' (seri tamamlanır) (CDC).';
+    else pTxt='PCV13/15 almış, PCV20 yok: son PCV\'den ≥8 hafta sonra '+(caps?'PCV20':'PCV20 veya PPSV23 (PPSV23 ise ≥5 yıl sonra tekrar)')+' (CDC).';
+  }
+  if(core||has('c5')||F.asplenia) add('asi','o','Pnömokok aşısı (risk grubu)',pTxt+' Aşısız pedAIIRD hastalarında konjuge pnömokok aşısı önerilir (EULAR/PReS Öneri 2); İBH\'de tüm hastalara (ECCO 5.1). Türkiye\'de PCV20 erişimi ve ulusal öneri farklı olabilir.'+(caps?' CAPS: PPSV23\'ten kaçının (EULAR/PReS Öneri 2).':''),['cdcpcv','eularpres21'].concat(dis==='ibh'?['ecco21']:[]),{alert:caps?1:0});
+  // HAV
+  if(core&&!(num(V.havDoses)>=2)) add('asi','o','Hepatit A aşısı','Aşılanmamış hastalara önerilir; çocukta önceden seroloji gerekmez (SERPE Öneri 15). İBH\'de bağışık olmayanlara immünsüpresyon öncesi (ECCO 3.2).',['serpe1'].concat(dis==='ibh'?['ecco21']:[]));
+  // HPV
+  if(core&&age!=null&&age>=9&&!(num(V.hpvDoses)>=3)) add('asi',dis==='jsle'?'k':'o','HPV aşısı (immünsüpresyonda 3 doz)','İmmünyetmezlikte 9–14 yaşta başlansa bile 3 dozluk seri (CDC). JSLE\'de aşısızlarda güçlü düşünülmeli (EULAR/PReS Öneri 4); İBH\'de genç kız ve erkeklere rutin (ECCO 3.17).',['cdcnotes'].concat(dis==='jsle'?['eularpres21']:[]).concat(dis==='ibh'?['ecco21']:[]));
+  // asplenia meningokok (C5 dışı)
+  if(F.asplenia&&!has('c5')) add('asi','z','Asplenia: meningokok (MenACWY + MenB) ve pnömokok','Risk grubu: MenACWY 2–4 dozluk primer seri ve rapeller; MenB ≥10 yaşta 3 doz, rapel 1 yıl sonra ve sonra 2–3 yılda bir (CDC).',['cdcmenrec','cdcpcv']);
+  // rituksimab zamanlama
+  if(has('cd20')) add('asi','z','Rituksimab: aşılar infüzyondan önce','Canlı ve inaktif aşılar anti-B hücre tedavisinden ≥2 hafta önce yapılmalı; tedaviden sonra inaktif aşılar için ≥6 ay beklenir (CDC). Humoral yanıt yaklaşık 6 ay belirgin azalır (EULAR/PReS).'+(V.rtxLast?' Son rituksimab '+fmtD(V.rtxLast)+': inaktif aşılar için en erken '+fmtD(addMonths(V.rtxLast,6))+'.':''),['cdcimm','eularpres21']);
+  // anne biyolojik
+  if(F.motherBio&&age!=null&&age<0.5) add('asi','z','Gebelikte anti-TNF kullanan annenin bebeği','Anti-TNF kullanan annenin bebeğine en az 6 ay süreyle BCG kontrendikedir (SB 2026, s.247).',['sbtb26'],{alert:1});
+  // hane halkı
+  if(core||has('c5')) add('asi','i','Hane halkı','Temaslılar yaşa uygun tüm aşıları alır: KKK, suçiçeği ve rotavirüs uygundur; yıllık influenza aşısı. Rotavirüs aşılı bebeğin bezini değiştirdikten sonra el yıkanır (atılım yaklaşık 1 ay sürebilir) (CDC).',['cdcimm']);
+
+  // ===== 7. İZLEM =====
+  if(tbNeeded) add('izlem','o','TB izlemi',(tbStrong?'Biyolojik ajan kullanan hasta semptomsuzsa 3 ayda bir, semptom varsa hemen uzman tarafından değerlendirilir; ':'Semptom (öksürük, ateş, kilo kaybı) sorgulanır; ')+'TBE saptanmayanlarda yılda bir TBE taraması uygundur'+(tbStrong?'; biyolojik ajan kullananlar için kayıt tutulur':'')+' (SB 2026, s.229–230). TDT ≥15 mm veya İGST pozitif olanlarda test tekrarlanmaz (s.227). Yeni risk faktöründe TDT ve İGST (SERPE Öneri 8).',['sbtb26','serpe1']);
+  if(hbc==='pos'&&hbs!=='pos') add('izlem','o','HBV izlemi','3–6 ayda bir ALT ve HBV DNA (EULAR 2022).',['eular22']);
+  if(core||has('c5')) add('izlem','i','Yıllık aşı gözden geçirmesi','Aşı durumu ve ek aşı endikasyonları her yıl tedaviyi yürüten uzman tarafından değerlendirilir (EULAR/PReS OP1).',['eularpres21']);
+  Object.assign(out.meta,{ltbi,activeSusp,pjLvl,pjWhy:pj.map(x=>x.why),liveOK,liveWindow,exceptionOnly,liveNow,ivigUntil,ivigMonths,liveDeadline,inactDeadline,daysToStart,core,tbNeeded,tbStrong,caps,bioCore,jak,hbs,hbc,ahbs,varImm,strongyRisk:!!(F.strongy||F.eosin||has('il5')),hasC5:has('c5'),hasRtx:has('cd20'),hasTnf:has('tnf'),dis,tst,ig,cxr,isCount});
+  if(!core&&!has('c5')&&!has('il5')) add('uyari','i','Seçilen ilaçlar için özel enfeksiyon taraması önerisi yok','Hidroksiklorokin ve sülfasalazin bu uygulamadaki kaynaklarda immünsüpresif tarama gerektiren ilaçlar arasında yer almıyor; başka ilaç eklenirse öneriler güncellenir.');
+  return out;
+}
+const SEC_ORDER=[['uyari','Kritik uyarılar'],['tarama','Tedavi öncesi tarama'],['yorum','Sonuç yorumu'],['profilaksi','Profilaksi'],['asi','Aşı planı'],['izlem','Tedavi sırasında izlem']];
+const LVL={z:'Gerekli',o:'Önerilir',k:'Düşünülmeli',d:'Düşünülebilir',i:'Bilgi'};
+// ===== ENGINE END =====
+// ===== PLANNER START =====
+// Karar motoru çıktısından tarihli uygulama planı (ziyaret çizelgesi) ve tarama durum tablosu üretir.
+// Aşı aralıkları: CDC Child & Adolescent Schedule Notes (HepB 0,1–2,6 ay; HepA ≥6 ay; KKK ≥4 hf; suçiçeği <13 y 3 ay, ≥13 y 4–8 hf;
+// HPV 3 doz 0,1–2,6 ay; MenB 0,1–2,6 ay; MenACWY ≥2 y 2 doz ≥8 hf), CDC kompleman inhibitörü ve risk grubu pnömokok sayfaları.
+const SRC_TXT={tarama:'Tarama / tetkik',tedavi:'Tedavi / profilaksi',asi:'Aşı',izlem:'İzlem / son tarih'};
+const STS_TXT={tamam:'Tamam',bekliyor:'Sonuç bekleniyor',sorun:'Müdahale gerekli',eksik:'Eksik – planlandı',gerekmez:'Gerekmez',kontrendike:'Şu an yapılamaz'};
+function buildPlan(inp,ev){
+  const M=ev.meta||{}; const today=ev.today; const start=inp.startDate||''; const R=inp.res||{}; const V=inp.vax||{}; const F=inp.flags||{};
+  const age=ev.age; const w=num(inp.weight);
+  const ev2=[]; const status=[]; const warn=[];
+  const at=(date,t,n,src)=>{ if(!date) return; ev2.push({date,t,n:n||'',src}); };
+  const st=(h,s,txt)=>status.push({h,st:s,txt:txt||''});
+  if(!ev.ids.length) return {visits:[],status,warn};
+  ev.items.filter(x=>x.alert).forEach(x=>warn.push(x.t+' – '+x.d));
+  const startOK=start&&start>=today;
+  const after=(d,min)=>d<min?min:d;
+
+  // ---------- TARAMA (bugün istenecekler) ----------
+  const SHORT={tb:(ev.age!=null&&ev.age<2?'TDT':'İGST (± TDT)')+' + PA akciğer grafisi',hbv:'HBsAg, anti-HBc, anti-HBs',hcv:'anti-HCV',hiv:'anti-HIV',vzv:'VZV IgG',measles:'kızamık IgG',strongy:'Strongyloides IgG',jak:'tam kan (ALC, ANC, Hb)'+(inp.drugs&&inp.drugs.bar?', eGFR':''),ig:'IgG, IgA, IgM + lenfosit alt grupları',ibhsero:'EBV, CMV, HAV IgG'};
+  const pending=ev.items.filter(x=>x.sec==='tarama'&&x.key&&!x.done&&['z','o','k'].includes(x.lvl));
+  if(pending.length) at(today,'Tetkikleri isteyin','• '+pending.map(x=>SHORT[x.key]||x.t).join('\n• '),'tarama');
+
+  // ---------- TB ----------
+  if(M.tbNeeded){
+    if(M.activeSusp) st('Tüberküloz','sorun','Test pozitif, akciğer grafisi anormal: aktif TB araştırılmalı.');
+    else if(M.ltbi) st('Tüberküloz','sorun','TBE: koruyucu tedavi (İNH 9 ay / RİF 4 ay; SB 2026).');
+    else if(M.tst!=null||M.ig){ const pos=(M.tst!=null&&M.tst>=ev.meta.tstThr)||M.ig==='pos';
+      if(pos&&!M.cxr) st('Tüberküloz','bekliyor','Test pozitif: akciğer grafisi bekleniyor.');
+      else if(M.ig==='ind') st('Tüberküloz','bekliyor','İGST belirsiz: tekrar/TDT.');
+      else if(M.tst!=null&&!M.ig) st('Tüberküloz',age!=null&&age<2?'tamam':'bekliyor',age!=null&&age<2?'TDT negatif ('+M.tst+' mm; <2 yaşta önerilen test TDT).':'TDT negatif ('+M.tst+' mm): İGST istenmeli (SB 2026 Tablo 2/26).');
+      else st('Tüberküloz','tamam','Tarama negatif (eşik ≥'+ev.meta.tstThr+' mm).'); }
+    else st('Tüberküloz','bekliyor',(age!=null&&age<2?'TDT':'İGST (TDT yapılırsa eşik ≥'+ev.meta.tstThr+' mm)')+' + akciğer grafisi'+(age!=null&&age<2?' (TDT eşiği ≥'+ev.meta.tstThr+' mm)':'')+'.');
+  }
+  if(M.ltbi){
+    const inh=w?Math.min(10*w,300):null;
+    at(today,'TBE koruyucu tedavisine başlayın','İNH 10 mg/kg/gün (maks. 300 mg)'+(inh?' = '+fmtN(inh)+' mg/gün':'')+', 9 ay; alternatif RİF 15 mg/kg/gün (maks. 600 mg)'+(w?' = '+fmtN(Math.min(15*w,600))+' mg/gün':'')+', 4 ay (SB 2026, s.33–34, 176).','tedavi');
+    const earliest=addDays(today,30); at(earliest,'Biyolojik/JAK inhibitörü en erken başlangıç','Koruyucu tedavinin 1. ayı tamamlanınca (SB 2026, s.227).'+(startOK&&start<earliest?' Planlanan tarih bundan önce!':''),'izlem');
+    at(addMonths(today,9),'İNH koruyucu tedavi bitişi (9 ay)','RİF tercih edildiyse bitiş: '+fmtD(addMonths(today,4))+'.','izlem');
+  }
+  if(M.activeSusp) at(today,'Aktif TB araştırması','Aktif TB dışlanmadan biyolojik/JAK başlanmaz; TB hastalığında biyolojik ajan TB tedavisi bitince başlanır (SB 2026, s.227–228).','tarama');
+
+  // ---------- HBV/HCV/HIV ----------
+  if(M.core){
+    const hs=R.hbsag, hc=R.antihbc, ah=num(R.antihbs);
+    if(hs==='pos') st('Hepatit B','sorun','HBsAg pozitif: hepatoloji + antiviral profilaksi.');
+    else if(hc==='pos') st('Hepatit B','sorun','Anti-HBc pozitif: HBV DNA'+(M.hasRtx?' + antiviral profilaksi (rituksimab).':' + 3–6 ayda izlem.'));
+    else if(hs==='neg'&&ah!=null&&ah<10) st('Hepatit B','eksik','Anti-HBs '+ah+' mIU/mL: aşı planlandı.');
+    else if(hs==='neg'&&hc==='neg'&&ah!=null) st('Hepatit B','tamam','Anti-HBs '+ah+' mIU/mL.');
+    else st('Hepatit B','bekliyor','HBsAg, anti-HBc, anti-HBs.');
+    if(hs==='pos'||(hc==='pos'&&M.hasRtx)) at(today,'Hepatoloji: HBV antiviral profilaksi','Entekavir veya tenofovir, immünsüpresyondan önce; bitimden sonra ≥12 ay (rituksimabda ≥18 ay) (EASL 2017).','tedavi');
+    if(hc==='pos'&&hs!=='pos'&&!M.hasRtx&&startOK){ at(addMonths(start,3),'ALT + HBV DNA','Anti-HBc pozitif: 3–6 ayda bir (EULAR 2022).','izlem'); }
+    st('Hepatit C',R.antihcv==='pos'?'sorun':R.antihcv==='neg'?'tamam':(F.hcvRisk?'bekliyor':'gerekmez'),R.antihcv==='pos'?'HCV RNA bakılmalı.':R.antihcv==='neg'?'Negatif.':(F.hcvRisk?'Risk/ALT yüksekliği: anti-HCV.':'Çocukta rutin değil (risk yoksa).'));
+    if(M.bioCore||M.jak) st('HIV',R.hiv==='pos'?'sorun':R.hiv==='neg'?'tamam':'bekliyor',R.hiv==='pos'?'Pozitif: çocuk HIV kliniği.':R.hiv==='neg'?'Negatif.':'Anti-HIV.');
+  }
+  // ---------- Strongyloides ----------
+  if(M.strongyRisk){
+    if(R.strongy==='pos'){ st('Strongyloides','sorun','Pozitif: immünsüpresyondan önce tedavi.'); at(today,'Strongyloides tedavisi','İvermektin 200 µg/kg/gün, 1–2 gün'+(w&&w>=15?' = '+fmtN(w*0.2,1)+' mg/gün':'')+(w&&w<15?' (<15 kg güvenlik gösterilmemiş; alternatif albendazol)':'')+' (CDC).','tedavi'); }
+    else st('Strongyloides',R.strongy==='neg'?'tamam':'bekliyor',R.strongy==='neg'?'Negatif.':'Seroloji (endemik bölge/eozinofili).');
+  }
+  // ---------- JAK / RTX / İBH ----------
+  ev.items.filter(x=>x.key==='jak').forEach(x=>{ const bad=ev.items.some(y=>y.sec==='yorum'&&/JAK inhibitörü başlangıç eşiği/.test(y.t)); st('JAK inhibitörü laboratuvarı',bad?'sorun':x.done?'tamam':'bekliyor',bad?'Etiket eşiği karşılanmıyor.':x.done?'Eşikler uygun.':'ALC, ANC, Hb'+(inp.drugs&&inp.drugs.bar?', eGFR':'')+'.'); });
+  if(M.hasRtx) st('İmmünglobulinler (rituksimab)',R.igg==='low'?'sorun':R.igg?'tamam':'bekliyor',R.igg==='low'?'Düşük: Ig izlemi, enfeksiyonda replasman değerlendirmesi.':R.igg?'Normal.':'IgG, IgA, IgM, B hücre.');
+  if(M.dis==='ibh') st('İBH viral serolojileri',(R.ebv||R.cmv||R.hav)?'tamam':'bekliyor',(R.ebv||R.cmv||R.hav)?[R.ebv&&'EBV '+(R.ebv==='pos'?'+':'−'),R.cmv&&'CMV '+(R.cmv==='pos'?'+':'−'),R.hav&&'HAV '+(R.hav==='pos'?'+':'−')].filter(Boolean).join(', '):'EBV, CMV, HAV (ECCO).');
+
+  // ---------- AŞILAR ----------
+  const liveOK=M.liveOK&&!M.ivigUntil; const liveDL=M.exceptionOnly?null:M.liveDeadline; const inactDL=M.inactDeadline;
+  const liveDay=M.ivigUntil&&M.ivigUntil>today?M.ivigUntil:today;
+  const liveFits=d=>!liveDL||d<=liveDL;
+  const rtxCands=M.hasRtx?[V.rtxLast&&addMonths(V.rtxLast,6),startOK&&inp.drugs&&inp.drugs.rtx==='plan'&&addMonths(start,6)].filter(Boolean):[];
+  const rtxFrom=rtxCands.length?rtxCands.sort().pop():null;
+  const inact=(d)=>{ if(M.hasRtx&&startOK&&d>=start&&rtxFrom&&d<rtxFrom) return {d:rtxFrom,moved:true}; if(M.hasRtx&&V.rtxLast&&rtxFrom>today&&d<rtxFrom) return {d:rtxFrom,moved:true}; return {d,moved:false}; };
+  const inNote=(d,moved)=>(moved?'Rituksimab sonrası ≥6 ay (CDC). ':'')+(startOK&&inactDL&&d>inactDL&&!moved?'Tedaviden ≥2 hafta önceye yetişmiyor: tedavi sırasında uygulanabilir, yanıt azalabilir (EULAR/PReS OP5). ':'');
+  const series=(name,offs,done,src,extra)=>{ const rem=offs.slice(done); if(!rem.length) return; const base=offs[done]; let prev=null, prevOff=null;
+    rem.forEach((o,i)=>{ let d=addMonths(today,o-base); if(prev){ const m=addMonths(prev,o-prevOff); if(m>d) d=m; } const r=inact(d); d=r.d; prev=d; prevOff=o; at(d,name+' '+(done+i+1)+'. doz',(i===0?(extra||''):'')+inNote(d,r.moved),src||'asi'); }); };
+  // canlı: VZV, KKK
+  const liveSt=(name,neg,immune)=>{ if(immune) { st(name,'tamam',immune); return false; } if(!neg) return false; if(!liveOK||(!M.liveWindow&&!M.exceptionOnly)) { st(name,'kontrendike','Seronegatif; canlı aşı şu an uygun değil'+(M.ivigUntil?' (IVIG sonrası '+fmtD(M.ivigUntil)+'\'e kadar)':'')+'. Temas sonrası profilaksi bilgilendirmesi.'); return false; } st(name,'eksik','Seronegatif: aşı planlandı'+(M.exceptionOnly?' (EULAR/PReS istisnası)':'')+'.'); return true; };
+  const vzvNeg=R.vzv==='neg'||R.vzv==='eq', meaNeg=R.measles==='neg'||R.measles==='eq';
+  if(M.core){
+    const doVar=liveSt('Suçiçeği (VZV)',vzvNeg,M.varImm?'Belgeli bağışıklık (öykü/2 doz).':(R.vzv==='pos'?'VZV IgG pozitif.':''));
+    if(!doVar&&!M.varImm&&!R.vzv) st('Suçiçeği (VZV)','bekliyor','VZV IgG.');
+    const doMmr=liveSt('Kızamık (KKK)',meaNeg,num(V.mmrDoses)>=2?'2 doz KKK.':(R.measles==='pos'?'Kızamık IgG pozitif.':''));
+    if(!doMmr&&!(num(V.mmrDoses)>=2)&&!R.measles) st('Kızamık (KKK)','bekliyor','Kızamık IgG.');
+    if(doVar||doMmr){
+      const d1=liveDay; const lab=[doMmr&&'KKK',doVar&&'Suçiçeği'].filter(Boolean).join(' + ');
+      if(liveFits(d1)) at(d1,lab+' 1. doz (canlı)',[doVar&&doMmr?'Canlı aşılar aynı gün yapılabilir.':'',M.exceptionOnly?'Halen MTX/düşük doz GK/anti-TNF/anti-IL-1/anti-IL-6 altında: EULAR/PReS Öneri 5–6 istisnası.':'',liveDL?'Canlı aşı son günü '+fmtD(liveDL)+'.':''].filter(Boolean).join(' '),'asi');
+      const v2=doVar?addDays(d1,age!=null&&age>=13?28:91):null, m2=doMmr?addDays(d1,28):null;
+      if(m2){ if(liveFits(m2)) at(m2,'KKK 2. doz (canlı)','≥4 hafta arayla (CDC).','asi'); else warn.push('KKK 2. doz tedavi öncesine yetişmiyor; canlı aşı yeniden uygun olduğunda değerlendirin.'); }
+      if(v2){ if(liveFits(v2)) at(v2,'Suçiçeği 2. doz (canlı)',(age!=null&&age>=13?'4–8 hafta arayla':'3 ay arayla')+' (CDC).','asi'); else { const v2m=addDays(d1,28); if(age!=null&&age>=7&&liveFits(v2m)) at(v2m,'Suçiçeği 2. doz (canlı)','7–12 yaşta ≥4 hafta arayla yapılan doz geçerli sayılır (CDC).','asi'); else warn.push('Suçiçeği 2. doz tedavi öncesine yetişmiyor; canlı aşı yeniden uygun olduğunda değerlendirin.'); } }
+    }
+    if(M.ivigUntil&&M.ivigUntil>today) at(M.ivigUntil,'Kızamık/suçiçeği aşıları için en erken tarih','Son IVIG/VZIG sonrası '+(M.ivigMonths||'')+' ay (CDC Tablo 3-6).','izlem');
+    // HBV
+    const ah=num(R.antihbs);
+    if(R.hbsag==='neg'&&R.antihbc!=='pos'&&ah!=null&&ah<10){ const done=Math.min(num(V.hbvDoses)||0,3); if(done>=3){ const r=inact(today); at(r.d,'Hepatit B rapel/yeniden aşılama','Aşı sonrası anti-HBs ile yanıt kontrolü (SERPE Öneri 12–13). '+inNote(r.d,r.moved),'asi'); } else series('Hepatit B',[0,1,6],done,'asi','Seri 0, 1–2, 6. ay (CDC); sonra anti-HBs kontrolü (SERPE). '); }
+    // HAV
+    if(!(num(V.havDoses)>=2)&&R.hav!=='pos'){ series('Hepatit A',[0,6],Math.min(num(V.havDoses)||0,2),'asi','2 doz, ≥6 ay arayla (CDC; SERPE Öneri 15). '); st('Hepatit A','eksik','Aşı planlandı.'); }
+    else st('Hepatit A','tamam',R.hav==='pos'?'Anti-HAV pozitif.':'2 doz aşılı.');
+    // HPV
+    if(age!=null&&age>=9){ const hd=Math.min(num(V.hpvDoses)||0,3); if(hd<3){ series('HPV',[0,1,6],hd,'asi','İmmünsüpresyonda 3 doz (CDC). '); st('HPV','eksik',hd+'/3 doz: tamamlanacak.'); } else st('HPV','tamam','3 doz.'); }
+    // İnfluenza
+    if(age==null||age>=0.5){ if(V.flu) st('İnfluenza','tamam','Bu sezon yapıldı.'); else { const rtxRecent=M.hasRtx&&V.rtxLast&&addMonths(V.rtxLast,6)>today; at(today,'İnfluenza (inaktif)','Yıllık; hane halkı da aşılanmalı.'+(rtxRecent?' Son rituksimabdan <6 ay: yanıt azalabilir; CDC inaktif aşılar için ≥6 ay önerir, mevsimsel risk göz önüne alınarak karar verin.':''),'asi'); st('İnfluenza','eksik','Bu sezon planlandı.'); } }
+  }
+  // Pnömokok
+  if(M.core||M.hasC5||F.asplenia){
+    const pcvN=num(V.pcvDoses)||0, ppN=num(V.ppsvDoses)||0, p20=!!V.pcv20, caps=M.caps; let done=false;
+    if(age!=null&&age<2){ st('Pnömokok','eksik','Ulusal takvime göre PCV.'); }
+    else if(p20||(age>=6&&pcvN>0&&ppN>=2)){ st('Pnömokok','tamam',p20?'PCV20 almış.':'PCV + 2 doz PPSV23.'); done=true; }
+    else if(age!=null&&age<6&&pcvN<3){ const r1=inact(today); at(r1.d,'PCV15/PCV20 1. doz','2–5 yaş, <3 doz PCV: 8 hafta arayla 2 doz (CDC). '+inNote(r1.d,r1.moved),'asi'); const r2=inact(addDays(r1.d,56)); at(r2.d,'PCV15/PCV20 2. doz','PCV20 hiç yapılmadıysa sonrasında tamamlama adımı (CDC). '+inNote(r2.d,r2.moved),'asi'); st('Pnömokok','eksik','2 doz PCV planlandı.'); }
+    else if(age!=null&&age>=6&&pcvN===0){ const r1=inact(today); at(r1.d,caps?'PCV20':'PCV15 veya PCV20','6–18 yaş, PCV yok: 1 doz (CDC). '+inNote(r1.d,r1.moved),'asi'); if(!caps) at(addDays(r1.d,56),'PPSV23 (PCV15 yapıldıysa)','PCV15\'ten ≥8 hafta sonra (CDC).','asi'); st('Pnömokok','eksik','Planlandı.'); }
+    else if(ppN>=1){ st('Pnömokok','eksik','İlk PPSV23\'ten ≥5 yıl sonra '+(caps?'PCV20':'PCV20 veya PPSV23')+' (CDC).'); }
+    else { const r=inact(today); at(r.d,caps?'PCV20':'PCV20 (veya PPSV23)','Seri tamam, PCV20 yok: son PCV\'den ≥8 hafta sonra (CDC).'+(caps?' CAPS: PPSV23\'ten kaçının (EULAR/PReS).':' PPSV23 yapılırsa ≥5 yıl sonra PCV20 veya 2. PPSV23.')+' '+inNote(r.d,r.moved),'asi'); st('Pnömokok','eksik','Planlandı.'); }
+  }
+  // Meningokok: C5 / asplenia
+  if(M.hasC5||F.asplenia){
+    const dl=M.hasC5&&startOK?addDays(start,-14):null; const lbl=M.hasC5?'C5 inhibitörü':'Asplenia';
+    if(age!=null&&age>=2){ at(today,'MenACWY 1. doz',lbl+': 2 doz ≥8 hafta arayla (CDC).'+(M.hasC5?' Pnömokok ve Hib aşıları da güncel olmalı (etiket).':''),'asi'); const d2=addDays(today,56); at(d2,'MenACWY 2. doz',(dl&&d2>dl?'C5 başlangıcından ≥2 hafta önceye yetişmiyor: antibakteriyel profilaksi (etiket). ':''),'asi'); at(addYears(d2,age<7?3:5),'MenACWY rapel',age<7?'Primer seriden 3 yıl sonra, sonra 5 yılda bir (CDC).':'5 yılda bir (CDC).','izlem'); }
+    else at(today,'MenACWY','2 yaş altı: ürüne ve yaşa göre 2–4 dozluk seri (CDC).','asi');
+    if(age!=null&&age>=10){ at(today,'MenB 1. doz','3 doz 0, 1–2, 6. ay; aynı ürün (CDC).','asi'); at(addMonths(today,1),'MenB 2. doz','','asi'); const b3=addMonths(today,6); at(b3,'MenB 3. doz','','asi'); at(addYears(b3,1),'MenB rapel','Seriden 1 yıl sonra, sonra 2–3 yılda bir (CDC).','izlem'); }
+    else warn.push('MenB: CDC önerisi ≥10 yaş; daha küçükte ulusal ruhsat/öneriye göre karar verin.');
+    if(dl) at(dl,'Meningokok aşıları için son gün (C5)','İlk C5 dozundan ≥2 hafta önce; yetişmezse antibakteriyel profilaksi ve aşıların en kısa sürede tamamlanması (etiket).','izlem');
+    st('Meningokok','eksik',lbl+': MenACWY'+(age!=null&&age>=10?' + MenB':'')+' planlandı.');
+  }
+  // Canlı aşı penceresi
+  if(M.core&&startOK){ if(!M.exceptionOnly&&M.liveDeadline&&M.liveDeadline>=today) at(M.liveDeadline,'Canlı aşılar için son gün','Tedaviden ≥4 hafta önce (CDC).','izlem'); if(M.inactDeadline&&M.inactDeadline>=today) at(M.inactDeadline,'İnaktif aşılar için ideal son gün','Tedaviden ≥2 hafta önce (CDC; EULAR/PReS OP3).','izlem'); }
+  if(M.core){ const ls=!M.liveOK?'kontrendike':(!M.liveWindow&&!M.exceptionOnly)?'kontrendike':M.exceptionOnly?'eksik':'tamam'; st('Canlı aşı uygunluğu',ls==='tamam'?'tamam':ls,ls==='kontrendike'?(M.liveOK?'Tedaviye <4 hafta: canlı aşı yapılmaz.':'Mevcut tedavi nedeniyle kontrendike.'):M.exceptionOnly?'Yalnız EULAR/PReS istisnaları (KKK rapeli, suçiçeği).':'Şu an uygun'+(M.liveDeadline&&startOK?' ('+fmtD(M.liveDeadline)+'\'e kadar)':'')+'.'); }
+
+  // ---------- TEDAVİ BAŞLANGICI ve İZLEM ----------
+  if(startOK){
+    const pjItem=ev.items.find(x=>x.sec==='profilaksi'&&/Pneumocystis/.test(x.t));
+    const tm=pjItem&&w?Math.min(5*w,160):null;
+    at(start,'Planlanan tedavi başlangıcı: '+ev.ids.filter(k=>inp.drugs[k]==='plan').map(k=>DRUG_BY[k].n).join(', '),(pjItem?'PJP profilaksisi ('+LVL[pjItem.lvl].toLocaleLowerCase('tr-TR')+'): TMP-SMX 5 mg/kg/gün TMP'+(tm?' = '+fmtN(tm)+' mg':'')+', haftada 3 gün. ':'')+(M.hasC5?'C5: aşılar tamamlanmadıysa antibakteriyel profilaksi. ':''),'tedavi');
+    if(M.tbStrong){ [3,6,9].forEach(m=>at(addMonths(start,m),'TB klinik kontrol ('+m+'. ay)','Biyolojik/JAK kullanan semptomsuz hastada 3 ayda bir uzman değerlendirmesi; semptom varsa hemen (SB 2026, s.230).','izlem')); }
+    if(M.tbNeeded&&!M.ltbi&&!M.activeSusp) at(addYears(start,1),'Yıllık TBE taraması','TBE saptanmayanlarda yılda bir (SB 2026, s.229).','izlem');
+    if(M.core) at(addYears(start,1),'Yıllık aşı gözden geçirmesi + influenza','EULAR/PReS OP1.','izlem');
+    if(M.hasRtx&&!V.rtxLast) at(addMonths(start,6),'Rituksimab sonrası inaktif aşılar için en erken tarih','Son rituksimab dozundan ≥6 ay (CDC); sonraki kürlerde tarih ötelenir.','izlem');
+  } else if(start&&start<today) warn.push('Planlanan başlangıç tarihi değerlendirme tarihinden önce.');
+  else if(!start) warn.push('Planlanan başlangıç tarihi girilmedi: aşı son tarihleri ve izlem takvimi hesaplanamıyor.');
+  if(M.pjLvl) st('PJP profilaksisi','sorun',LVL[M.pjLvl]+': '+M.pjWhy.length+' risk ölçütü.'); else if(M.core) st('PJP profilaksisi','gerekmez','Seçilen bilgilere göre endikasyon yok.');
+
+  // grupla
+  const by={}; ev2.forEach(e=>{ (by[e.date]=by[e.date]||[]).push(e); });
+  const order={tarama:0,tedavi:1,asi:2,izlem:3};
+  const visits=Object.keys(by).sort().map(d=>({date:d,items:by[d].sort((a,b)=>order[a.src]-order[b.src])}));
+  return {visits,status,warn:[...new Set(warn)]};
+}
+function addYears(iso,n){ return addMonths(iso,12*n); }
+function ageAt(inp,iso){ const a=ageYears(inp,iso); return a==null?'':ageText(a); }
+// ===== PLANNER END =====
+const APP_VERSION='1.2.0';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayISO=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const blank=()=>({today:todayISO(),name:'',birth:'',ageY:'',ageM:'',sex:'',weight:'',height:'',disease:'',startDate:'',drugs:{},gcMgKg:'',gcMgDay:'',gcWeeks:'',flags:{bcg:true},vax:{},res:{}});
+let S=blank();
+const save=()=>{}; // hasta bilgisi tarayıcıya yazılmaz; kalıcı kayıt yalnız .json hasta dosyasıyla
+const RULES_DATE_TXT=RULES_DATE;
+function get(p){ return p.split('.').reduce((o,k)=>o==null?undefined:o[k],S); }
+function set(p,v){ const ks=p.split('.'); let o=S; ks.slice(0,-1).forEach(k=>{ if(o[k]==null||typeof o[k]!=='object') o[k]={}; o=o[k]; }); o[ks[ks.length-1]]=v; }
+const sel=(id,lab,p,opts)=>'<div><label for="'+id+'">'+lab+'</label><select id="'+id+'" data-p="'+p+'">'+opts.map(([v,t])=>'<option value="'+esc(v)+'"'+(String(get(p)==null?'':get(p))===String(v)?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div>';
+const inp=(id,lab,p,type,extra)=>'<div><label for="'+id+'">'+lab+'</label><input id="'+id+'" type="'+(type||'text')+'" data-p="'+p+'" value="'+esc(get(p)==null?'':get(p))+'"'+(extra||'')+'></div>';
+const cb=(id,lab,p)=>'<label class="check"><input type="checkbox" id="'+id+'" data-p="'+p+'"'+(get(p)?' checked':'')+'> <span>'+lab+'</span></label>';
+const layer=(id,title,p,body,hint)=>'<details class="layer" id="L-'+id+'"'+(get(p)?' open':'')+'><summary><input type="checkbox" data-p="'+p+'" data-layer="'+id+'"'+(get(p)?' checked':'')+' aria-label="'+esc(title)+' katmanını aç"> '+esc(title)+'</summary><div class="body">'+body+(hint?'<p class="hint">'+hint+'</p>':'')+'</div></details>';
+const PN=[['','—'],['pos','Pozitif'],['neg','Negatif']], PNE=[['','—'],['pos','Pozitif'],['neg','Negatif'],['eq','Sınırda']];
+const N02=[['','—'],['0','0'],['1','1'],['2','2']], N03=N02.concat([['3','3']]), N04=N03.concat([['4','4']]);
+function renderForm(){
+  const groups=[...new Set(DRUGS.map(d=>d.g))]; let h='';
+  h+='<section class="panel" aria-labelledby="h-c"><h2 id="h-c">Çocuk</h2>'+inp('f-name','Ad veya protokol no (isteğe bağlı)','name','text',' autocomplete="off"')+
+    '<div class="row">'+inp('f-birth','Doğum tarihi','birth','date')+inp('f-today','Değerlendirme tarihi','today','date')+'</div>'+
+    (S.birth?'':'<div class="row">'+inp('f-ay','veya yaş (yıl)','ageY','number',' min="0" inputmode="numeric"')+inp('f-am','ay','ageM','number',' min="0" max="11" inputmode="numeric"')+'</div>')+
+    '<div class="row">'+inp('f-w','Ağırlık (kg)','weight','number',' step="0.1" min="0" inputmode="decimal"')+inp('f-h','Boy (cm)','height','number',' step="0.5" min="0" inputmode="decimal"')+sel('f-sex','Cinsiyet','sex',[['','—'],['Kız','Kız'],['Erkek','Erkek']])+'</div></section>';
+  h+='<section class="panel" aria-labelledby="h-t"><h2 id="h-t">Planlanan tedavi</h2><div class="row">'+sel('f-dis','Altta yatan hastalık','disease',[['','—']].concat(DISEASES))+inp('f-start','Planlanan başlangıç','startDate','date')+'</div>'+
+    '<p class="hint">İlaca dokunun: 1. kez <b>planlanan</b>, 2. kez <b>halen kullanıyor</b>, 3. kez kaldır.</p>';
+  groups.forEach(g=>{ h+='<div class="dg"><b>'+esc(g)+'</b><div class="chips">'+DRUGS.filter(d=>d.g===g).map(d=>{ const s=S.drugs[d.id]||''; return '<button type="button" class="chip" data-drug="'+d.id+'" data-s="'+s+'" aria-pressed="'+(s?'true':'false')+'">'+esc(d.n)+(s?'<small>'+(s==='plan'?'PLAN':'HALEN')+'</small>':'')+'</button>'; }).join('')+'</div></div>'; });
+  if(S.drugs.gc) h+='<div class="sub">Glukokortikoid (prednizolon eşdeğeri)</div><div class="row">'+inp('f-gk','mg/kg/gün','gcMgKg','number',' step="0.05" min="0" inputmode="decimal"')+inp('f-gd','veya mg/gün','gcMgDay','number',' step="1" min="0" inputmode="decimal"')+inp('f-gw','Süre (hafta)','gcWeeks','number',' step="1" min="0" inputmode="decimal"')+'</div>';
+  h+='</section>';
+  h+='<section class="panel" aria-labelledby="h-r"><h2 id="h-r">Özel durum katmanları</h2>'+cb('fl-bcg','BCG aşılı','flags.bcg')+
+    layer('tb','Tüberküloz teması / riski','flags.tbContact','<p class="hint" style="margin-top:0">Yakın temas: testler negatif olsa da kemoprofilaksi değerlendirilir (SERPE Bölüm 2).</p>')+
+    layer('str','Strongyloides riski (endemik bölge, göç, seyahat)','flags.strongy',cb('fl-eo','Eozinofili var','flags.eosin'),'Seroloji ve gerekirse tedavi immünsüpresyondan önce.')+
+    layer('pjp','PJP risk faktörleri','flags.pjpOn',cb('fl-ild','İnterstisyel / kronik akciğer hastalığı','flags.ild')+cb('fl-lym','Persistan lenfopeni','flags.lymphPers')+cb('fl-alb','Hipoalbüminemi','flags.hypoalb')+cb('fl-gam','Hipogamaglobulinemi','flags.hypogam')+cb('fl-neu','Uzamış ağır nötropeni (ANC <500/mm³, >1 hafta)','flags.neutro'))+
+    layer('hcv','HCV riski / ALT yüksekliği','flags.hcvRisk','')+
+    layer('asp','Aspleni / splenektomi','flags.asplenia','<p class="hint" style="margin-top:0">Meningokok (ACWY ve B) ve pnömokok planına eklenir.</p>')+
+    layer('blood','Yakın zamanda IVIG / VZIG','flags.bloodOn','<div class="row">'+inp('v-ivd','Uygulama tarihi','vax.ivigDate','date')+sel('v-ivg','Ürün ve doz','vax.ivigDose',[['','—'],['400','IVIG 300–400 mg/kg'],['1000','IVIG 1 g/kg'],['2000','IVIG 2 g/kg'],['varizig','VZIG (VariZIG)']])+'</div>','KKK ve suçiçeği için bekleme süresi CDC Tablo 3-6\'ya göre hesaplanır.')+
+    layer('rtx','Daha önce rituksimab aldı','flags.rtxOn',inp('v-rtx','Son rituksimab tarihi','vax.rtxLast','date'),'İnaktif aşılar son dozdan ≥6 ay sonraya alınır (CDC).')+
+    layer('mb','6 ay altı bebek: anne gebelikte anti-TNF kullandı','flags.motherBio','','Anti-TNF kullanan annenin bebeğine en az 6 ay BCG kontrendikedir (SB 2026, s.247).')+'</section>';
+  h+='<section class="panel" aria-labelledby="h-v"><h2 id="h-v">Aşı öyküsü</h2><div class="row">'+
+    sel('v-vh','Suçiçeği geçirdi mi?','flags.varHx',[['','Bilinmiyor'],['yes','Evet (belgeli)'],['no','Hayır']])+sel('v-vd','Suçiçeği aşısı (doz)','vax.varDoses',N02)+
+    sel('v-mmr','KKK (doz)','vax.mmrDoses',N02)+sel('v-hbv','Hepatit B (doz)','vax.hbvDoses',N03)+sel('v-hav','Hepatit A (doz)','vax.havDoses',N02)+
+    sel('v-pcv','PCV (doz)','vax.pcvDoses',N04)+sel('v-pp','PPSV23 (doz)','vax.ppsvDoses',N02)+sel('v-hpv','HPV (doz)','vax.hpvDoses',N03)+'</div>'+
+    cb('v-p20','PCV20 aldı','vax.pcv20')+cb('v-flu','Bu sezon influenza aşısı yapıldı','vax.flu')+'</section>';
+  h+='<section class="panel" aria-labelledby="h-l"><h2 id="h-l">Tetkik sonuçları</h2><p class="hint" style="margin-top:0">Boş bırakılanlar "sonuç bekleniyor" sayılır; girildikçe plan güncellenir.</p>'+
+    '<div class="sub">Tüberküloz</div><div class="row">'+inp('r-tst','TDT (mm)','res.tst','number',' min="0" step="1" inputmode="numeric"')+sel('r-ig','İGST','res.igra',[['','—'],['pos','Pozitif'],['neg','Negatif'],['ind','Belirsiz']])+sel('r-cxr','Akciğer grafisi','res.cxr',[['','—'],['normal','Normal'],['abn','Anormal']])+'</div>'+
+    '<div class="sub">Hepatit B / C, HIV</div><div class="row">'+sel('r-hbs','HBsAg','res.hbsag',PN)+sel('r-hbc','Anti-HBc','res.antihbc',PN)+inp('r-ahbs','Anti-HBs (mIU/mL)','res.antihbs','number',' min="0" step="0.1" inputmode="decimal"')+sel('r-dna','HBV DNA','res.hbvdna',[['','—'],['det','Saptandı'],['undet','Saptanmadı']])+sel('r-hcv','Anti-HCV','res.antihcv',PN)+sel('r-hcvr','HCV RNA','res.hcvrna',PN)+sel('r-hiv','Anti-HIV','res.hiv',PN)+'</div>'+
+    '<div class="sub">Serolojiler (IgG)</div><div class="row">'+sel('r-vzv','VZV','res.vzv',PNE)+sel('r-mea','Kızamık','res.measles',PNE)+sel('r-ebv','EBV VCA','res.ebv',PN)+sel('r-cmv','CMV','res.cmv',PN)+sel('r-hav','Anti-HAV','res.hav',PN)+sel('r-str','Strongyloides','res.strongy',PN)+'</div>'+
+    '<div class="sub">Hematoloji / immünoloji</div><div class="row">'+inp('r-alc','ALC /mm³','res.alc','number',' min="0" inputmode="numeric"')+inp('r-anc','ANC /mm³','res.anc','number',' min="0" inputmode="numeric"')+inp('r-hb','Hb g/dL','res.hb','number',' min="0" step="0.1" inputmode="decimal"')+inp('r-cd4','CD4 /µL','res.cd4','number',' min="0" inputmode="numeric"')+sel('r-igg','IgG','res.igg',[['','—'],['normal','Normal'],['low','Düşük']])+'</div>'+
+    '<div class="btns"><button class="ghost small" type="button" id="bClearRes">Sonuçları temizle</button><button class="ghost small" type="button" id="bReset">Yeni hasta (formu temizle)</button></div></section>';
+  $('form').innerHTML=h;
+}
+const DM=iso=>{ const d=parseISO(iso); return [String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0'),d.getFullYear()]; };
+let LAST=null;
+function effInput(){ const x=JSON.parse(JSON.stringify(S)); const F=x.flags=x.flags||{}; const V=x.vax=x.vax||{};
+  if(!F.pjpOn){ F.ild=F.lymphPers=F.hypoalb=F.hypogam=F.neutro=false; }
+  if(!F.strongy) F.eosin=false;
+  if(!F.bloodOn){ V.ivigDate=''; V.ivigDose=''; }
+  if(!F.rtxOn) V.rtxLast='';
+  return x; }
+function run(){
+  const EI=effInput(); const ev=evaluate(EI); const P=buildPlan(EI,ev); LAST={ev,P};
+  const o=$('out'); let h='';
+  h+='<div class="actions"><button type="button" id="bPrint">Yazdır / PDF olarak kaydet</button><button type="button" class="ghost" id="bCsv">Planı CSV indir</button><button type="button" class="ghost" id="bSave">Hasta dosyasını kaydet (.json)</button><button type="button" class="ghost" id="bLoadBtn">Hasta dosyası aç</button><input type="file" id="bLoad" accept="application/json,.json" hidden></div>';
+  if(!ev.ids.length){ o.innerHTML=h+'<div class="empty-plan"><h2>Başlamak için planlanan ilacı seçin</h2><p>Doğum tarihi (veya yaş) ve ağırlığı girin, planlanan tedaviyi ve başlangıç tarihini seçin. Plan her değişiklikte yeniden hesaplanır; tetkik sonuçlarını girdikçe yorum, profilaksi ve aşı takvimi güncellenir.</p></div>'; bindOut(); return; }
+  const tags=[]; if(S.disease) tags.push(DIS_BY[S.disease]); ev.ids.forEach(k=>tags.push(DRUG_BY[k].n+(S.drugs[k]==='cur'?' (halen)':''))); if(S.flags.bcg!==false) tags.push('BCG aşılı'); if(S.flags.tbContact) tags.push('TB teması'); if(S.flags.asplenia) tags.push('Aspleni');
+  if(S.drugs.gc&&(S.gcMgKg||S.gcMgDay)) tags.push('GK '+[S.gcMgKg&&S.gcMgKg+' mg/kg/g',S.gcMgDay&&S.gcMgDay+' mg/g',S.gcWeeks&&S.gcWeeks+' hf'].filter(Boolean).join(', '));
+  h+='<section class="patient" aria-label="Hasta özeti"><span class="age">'+esc(ev.ageText||'Yaş girilmedi')+'</span><span class="meta">'+(S.name?esc(S.name)+' – ':'')+(S.birth?'Doğum '+fmtD(S.birth)+', ':'')+'değerlendirme '+fmtD(S.today)+(S.weight?' · '+esc(S.weight)+' kg':'')+(S.startDate?' · başlangıç '+fmtD(S.startDate):'')+(ev.meta.tstThr&&ev.meta.tbNeeded?' · TDT eşiği ≥'+ev.meta.tstThr+' mm':'')+'</span>'+(tags.length?'<div class="tags">'+tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+'</section>';
+  if(P.warn.length) h+='<div class="warn" role="alert"><strong>Dikkat</strong><ul>'+P.warn.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul></div>';
+  h+='<section class="panel"><h2>Uygulama planı</h2><div class="legend">'+Object.keys(SRC_TXT).map(k=>'<span><i class="cap '+k+'"></i>'+SRC_TXT[k]+'</span>').join('')+'</div>';
+  if(!P.visits.length) h+='<div class="empty-plan">Seçilen bilgilerle tarihli bir adım oluşmadı.</div>';
+  else { h+='<ol class="ledger">'; P.visits.forEach(v=>{ const [dm,yr]=DM(v.date); const isNow=v.date===S.today, isStart=v.date===S.startDate; const ag=ageAt(S,v.date);
+    h+='<li class="visit"><div class="stamp'+(isNow?' now':isStart?' start':'')+'"><span class="dm">'+dm+'</span><span class="yr">'+yr+(isNow?' – bugün':isStart?' – başlangıç':'')+'</span>'+(ag?'<span class="ag">'+esc(ag)+'</span>':'')+'</div><div class="vbody"><ul class="doselist">'+
+      v.items.map(i=>'<li class="dose"><i class="cap '+i.src+'" title="'+SRC_TXT[i.src]+'"></i><span><span class="t">'+esc(i.t)+'</span>'+(i.n?'<span class="n">'+esc(i.n)+'</span>':'')+'</span></li>').join('')+'</ul></div></li>'; }); h+='</ol>'; }
+  h+='</section>';
+  if(P.status.length) h+='<section class="panel"><h2>Tarama ve bağışıklık durumu</h2><div class="status">'+P.status.map(s=>'<div class="st '+s.st+'"><div class="h">'+esc(s.h)+'</div><div class="s">'+esc(STS_TXT[s.st])+'</div>'+(s.txt?'<div class="x">'+esc(s.txt)+'</div>':'')+'</div>').join('')+'</div></section>';
+  h+='<section class="panel"><h2>Ayrıntılı öneriler ve kaynaklar</h2><div class="legend">'+Object.entries(LVL).map(([k,v])=>'<span class="pill L-'+k+'">'+v+'</span>').join('')+'</div>';
+  SEC_ORDER.forEach(([s,l])=>{ const xs=ev.items.filter(x=>x.sec===s); if(!xs.length) return; h+='<div class="grp">'+esc(l)+'</div>';
+    xs.forEach(x=>{ h+='<div class="rec"><div class="h"><span class="tt">'+esc(x.t)+'</span><span class="pill L-'+x.lvl+'">'+LVL[x.lvl]+'</span></div>'+(x.d?'<div class="dd">'+esc(x.d)+'</div>':'')+(x.ref.length?'<div class="rf">'+x.ref.map(k=>LIB[k]?'<a href="'+esc(LIB[k].u)+'" target="_blank" rel="noopener noreferrer" title="'+esc(LIB[k].t)+'">'+esc(LIB[k].o+' '+LIB[k].y)+' ↗</a>':'').join('')+'</div>':'')+'</div>'; }); });
+  h+='</section>';
+  const used=[]; ev.items.forEach(x=>x.ref.forEach(k=>{ if(!used.includes(k)) used.push(k); }));
+  h+='<section class="panel"><h2>Kaynaklar</h2><ol class="src">'+used.map(k=>'<li>'+esc(LIB[k].t)+' <a href="'+esc(LIB[k].u)+'" target="_blank" rel="noopener noreferrer">'+esc(LIB[k].u)+'</a>'+(LIB[k].u2?' · <a href="'+esc(LIB[k].u2)+'" target="_blank" rel="noopener noreferrer">PDF</a>':'')+'</li>').join('')+'</ol><p class="hint">Kurallar '+RULES_DATE+' tarihinde bu kaynakların metninden doğrulandı (sürüm '+APP_VERSION+'). Doğrulanamayan dozlar (penisilin profilaksisi, entekavir/tenofovir pediatrik dozu, ruksolitinib/upadasitinib eşikleri) verilmez. Dozları yaş, ağırlık, böbrek/karaciğer fonksiyonu ve etkileşimlere göre doğrulayın.</p></section>';
+  o.innerHTML=h; bindOut();
+}
+function download(name,data,type){ const blob=data instanceof Blob?data:new Blob([data],{type}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },800); }
+const stem=()=>'is-tarama_'+(S.name?S.name.replace(/[^\wçğıöşüÇĞİÖŞÜ]+/g,'_'):'hasta')+'_'+S.today;
+function bindOut(){
+  $('bPrint').onclick=()=>window.print();
+  $('bCsv').onclick=()=>{ if(!LAST||!LAST.P.visits.length){ alert('Plan boş.'); return; } const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"'; const rows=[['Tarih','Yaş','Tür','İşlem','Açıklama']];
+    LAST.P.visits.forEach(v=>v.items.forEach(i=>rows.push([fmtD(v.date),ageAt(S,v.date),SRC_TXT[i.src],i.t,i.n.replace(/\n/g,' ')]))); download(stem()+'.csv','﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n'),'text/csv;charset=utf-8'); };
+  $('bSave').onclick=()=>{ window._saved=true; download(stem()+'.json',JSON.stringify({app:'istarama-planlayici',version:APP_VERSION,savedAt:new Date().toISOString(),data:S},null,1),'application/json'); };
+  $('bLoadBtn').onclick=()=>$('bLoad').click();
+  $('bLoad').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const j=JSON.parse(r.result); if(j.app!=='istarama-planlayici'||!j.data) throw new Error('Bu planlayıcıya ait bir hasta dosyası değil.'); S=Object.assign(blank(),j.data); save(); renderForm(); run(); }catch(err){ alert(err.message); } }; r.readAsText(f); };
+}
+document.addEventListener('input',e=>{ const t=e.target; if(!t.dataset||!t.dataset.p||!$('form').contains(t)) return; window._saved=false; set(t.dataset.p,t.type==='checkbox'?t.checked:t.value); save(); clearTimeout(window._rt); window._rt=setTimeout(run,160); });
+document.addEventListener('change',e=>{ const t=e.target; if(!t.dataset||!t.dataset.p||!$('form').contains(t)) return; set(t.dataset.p,t.type==='checkbox'?t.checked:t.value); if(t.dataset.layer){ const d=$('L-'+t.dataset.layer), v=t.checked; if(d) setTimeout(()=>{ d.open=v; },0); } save(); if(t.dataset.p==='birth'){ const y=window.scrollY; renderForm(); window.scrollTo(0,y); run(); } });
+document.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.drug){ const id=b.dataset.drug; const v=S.drugs[id]; if(!v) S.drugs[id]='plan'; else if(v==='plan') S.drugs[id]='cur'; else delete S.drugs[id]; save(); const y=window.scrollY; renderForm(); window.scrollTo(0,y); const nb=document.querySelector('[data-drug="'+id+'"]'); if(nb) nb.focus({preventScroll:true}); run(); return; }
+  if(b.id==='bClearRes'){ if(confirm('Tetkik sonuçları temizlensin mi?')){ S.res={}; save(); renderForm(); run(); } return; }
+  if(b.id==='bReset'){ if(confirm('Form temizlensin mi? Kaydedilmemiş bilgiler silinir.')){ S=blank(); save(); renderForm(); run(); window.scrollTo(0,0); } return; } });
+renderForm(); run();
+
+// ---------- PWA: sürüm, yükleme, güncelleme ----------
+(function(){
+  const vl=$('verLine'); vl.innerHTML='Sürüm '+APP_VERSION+', kural güncellemesi '+RULES_DATE+'<span class="offline-tag" id="offTag">Çevrimdışı</span>';
+  const off=()=>$('offTag').classList.toggle('show',!navigator.onLine);
+  window.addEventListener('online',off); window.addEventListener('offline',off); off();
+  const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(isIOS&&!standalone) $('iosHint').classList.add('show');
+  let deferred=null;
+  window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferred=e; $('installBtn').classList.add('show'); });
+  $('installBtn').onclick=async()=>{ if(!deferred) return; deferred.prompt(); await deferred.userChoice; deferred=null; $('installBtn').classList.remove('show'); };
+  window.addEventListener('appinstalled',()=>$('installBtn').classList.remove('show'));
+  window.addEventListener('beforeunload',e=>{ if(LAST&&LAST.ev&&LAST.ev.ids.length&&!window._saved){ e.preventDefault(); e.returnValue=''; } });
+  if('serviceWorker' in navigator&&location.protocol!=='file:'){
+    let waiting=null, userAsked=false, reloading=false;
+    const offer=w=>{ waiting=w; $('updBar').classList.add('show'); };
+    $('updBtn').onclick=()=>{ if(!waiting) return; userAsked=true; window._saved=true; waiting.postMessage('SKIP_WAITING'); };
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!userAsked||reloading) return; reloading=true; location.reload(); });
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      if(reg.waiting&&navigator.serviceWorker.controller) offer(reg.waiting);
+      reg.addEventListener('updatefound',()=>{ const nw=reg.installing; nw.addEventListener('statechange',()=>{ if(nw.state==='installed'&&navigator.serviceWorker.controller) offer(nw); }); });
+      setInterval(()=>reg.update().catch(()=>{}),60*60*1000);
+    }).catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "name": "İmmünsüpresyon Öncesi Tarama Planlayıcı",
+  "short_name": "İS Planlayıcı",
+  "description": "Çocukta immünsüpresif, biyolojik ve JAK inhibitörü tedavileri öncesi ilaca özgü enfeksiyon taraması, profilaksi ve tarihli aşı/izlem planı. Hekim karar desteği içindir.",
+  "lang": "tr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F9F9",
+  "theme_color": "#12343B",
+  "categories": [
+    "medical",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
